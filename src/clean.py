@@ -4,7 +4,9 @@ Usage:  python src/clean.py [raw_dir] [out_dir]
         defaults: data/raw  ->  data/
 
 Reads the four LoanStats3*_securev1.csv files and writes:
-  data/loans_clean.parquet   every loan (887k rows), cleaned, with `default`, `split`, `portfolio` columns
+  data/loans_clean.parquet   every loan (887k rows), cleaned, with `default`, `split`, `portfolio` columns.
+                             Model-specific steps (filling blanks, capping, encoding) are NOT done here:
+                             they are fitted on train only, in src/preprocess.py.
   data/sample.parquet        50k-row random sample for quick testing (small enough to commit)
 """
 import glob
@@ -16,7 +18,10 @@ import pandas as pd
 
 RAW = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("data/raw")
 OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("data")
-TEST_START = "2014-01-01"   # time split: issued before -> train, from this date -> test
+# Time split. Credit-bureau fields (tot_cur_bal, bc_util, num_*, mo_sin_* ...) only exist from 2013,
+# and 99% of the live portfolio has them, so we train on 2013 loans only.
+TRAIN_START = "2013-01-01"  # finished loans issued before this -> "pre2013" (only for the no-bureau experiment)
+TEST_START = "2014-01-01"   # issued 2013 -> train, 2014-2015 -> test
 SEED = 42
 
 BAD = {"Charged Off", "Default", "Late (31-120 days)",
@@ -66,8 +71,13 @@ def clean(df: pd.DataFrame) -> pd.DataFrame:
     df["default"] = np.where(df["loan_status"].isin(BAD), 1.0,
                              np.where(df["loan_status"].isin(GOOD), 0.0, np.nan)).astype("float32")
     df["portfolio"] = df["loan_status"].isin(LIVE)          # live loans to score (risk-manager view)
-    df["split"] = np.where(df["default"].isna(), "none",
-                           np.where(df["issue_d"] < TEST_START, "train", "test"))
+    df["split"] = np.select(
+        [df["default"].isna(), df["issue_d"] < TRAIN_START, df["issue_d"] < TEST_START],
+        ["none", "pre2013", "train"], default="test")
+
+    # merge tiny groups (228 loans OTHER/NONE/ANY; 423 "educational", which LC stopped offering)
+    df["home_ownership"] = df["home_ownership"].replace({"NONE": "OTHER", "ANY": "OTHER"})
+    df["purpose"] = df["purpose"].replace({"educational": "other"})
     df["credit_policy_fail"] = df["loan_status"].str.startswith("Does not meet")
 
     # engineered
