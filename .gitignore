@@ -1,0 +1,10 @@
+# data lives in the GitHub release, not in git
+data/*
+!data/sample.parquet
+*.zip
+*.csv
+.ipynb_checkpoints/
+__pycache__/
+.venv/
+*.pkl
+*.joblib
