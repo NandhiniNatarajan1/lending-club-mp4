@@ -5,6 +5,9 @@ Usage:  python src/clean.py [raw_dir] [out_dir]
 
 Reads the four LoanStats3*_securev1.csv files and writes:
   data/loans_clean.parquet   every loan (887k rows), cleaned, with `default`, `split`, `portfolio` columns.
+                             `default` is a 12-month target: did the loan stop paying within 12 months of
+                             issue? Every loan old enough to know counts, finished or not, so there is no
+                             selection on loans that happened to finish by the snapshot.
                              Model-specific steps (filling blanks, capping, encoding) are NOT done here:
                              they are fitted on train only, in src/preprocess.py.
   data/sample.parquet        50k-row random sample for quick testing (small enough to commit)
@@ -18,16 +21,19 @@ import pandas as pd
 
 RAW = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("data/raw")
 OUT = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("data")
-# Time split. Credit-bureau fields (tot_cur_bal, bc_util, num_*, mo_sin_* ...) only exist from 2013,
-# and 99% of the live portfolio has them, so we train on 2013 loans only.
-TRAIN_START = "2013-01-01"  # finished loans issued before this -> "pre2013" (only for the no-bureau experiment)
-TEST_START = "2014-01-01"   # issued 2013 -> train, 2014-2015 -> test
+# Target: bad = the loan ended badly AND its last payment came within HORIZON months of issue.
+# A loan is labelled only if it is at least HORIZON + LAG months old at the snapshot, so a loan that
+# stops paying in month 12 has had time to show up as late or charged off.
+HORIZON = 12
+LAG = 4
+# Credit-bureau fields (tot_cur_bal, bc_util, num_*, mo_sin_* ...) start with loans issued Sep 2012.
+BUREAU_START = "2012-09-01"  # labelled loans issued before this -> "pre_bureau" (no-bureau experiment only)
+TEST_START = "2014-01-01"    # Sep 2012 - Dec 2013 -> train, Jan 2014 - last labelled month -> test
 SEED = 42
 
 BAD = {"Charged Off", "Default", "Late (31-120 days)",
        "Does not meet the credit policy. Status:Charged Off"}
-GOOD = {"Fully Paid", "Does not meet the credit policy. Status:Fully Paid"}
-LIVE = {"Current", "In Grace Period", "Late (16-30 days)"}   # outcome unknown -> the portfolio to score
+LIVE = {"Current", "In Grace Period", "Late (16-30 days)"}   # still running -> the portfolio to score
 
 DROP = [
     # IDs, free text, constant columns
@@ -67,13 +73,16 @@ def clean(df: pd.DataFrame) -> pd.DataFrame:
     ecl = pd.to_datetime(df.pop("earliest_cr_line"), format="%b-%Y")
     df["credit_hist_months"] = ((df["issue_d"] - ecl).dt.days / 30.44).round().astype("float32")
 
-    # target: 1 = charged off / default / 31-120 days late, 0 = fully paid, NaN = still running
-    df["default"] = np.where(df["loan_status"].isin(BAD), 1.0,
-                             np.where(df["loan_status"].isin(GOOD), 0.0, np.nan)).astype("float32")
+    # 12-month target. Loans that never paid count as stopping at issue.
+    stop = last_pymnt.fillna(df["issue_d"])
+    went_bad_early = df["loan_status"].isin(BAD) & (stop < df["issue_d"] + pd.DateOffset(months=HORIZON))
+    last_labelled = snapshot - pd.DateOffset(months=HORIZON + LAG)
+    labelled = df["issue_d"] <= last_labelled
+    df["default"] = went_bad_early.astype("float32").where(labelled)   # NaN = too new to know
     df["portfolio"] = df["loan_status"].isin(LIVE)          # live loans to score (risk-manager view)
     df["split"] = np.select(
-        [df["default"].isna(), df["issue_d"] < TRAIN_START, df["issue_d"] < TEST_START],
-        ["none", "pre2013", "train"], default="test")
+        [~labelled, df["issue_d"] < BUREAU_START, df["issue_d"] < TEST_START],
+        ["too_new", "pre_bureau", "train"], default="test")
 
     # merge tiny groups (228 loans OTHER/NONE/ANY; 423 "educational", which LC stopped offering)
     df["home_ownership"] = df["home_ownership"].replace({"NONE": "OTHER", "ANY": "OTHER"})
@@ -88,9 +97,9 @@ def clean(df: pd.DataFrame) -> pd.DataFrame:
     inc = df["annual_inc"].replace(0, np.nan)
     df["loan_to_income"] = df["loan_amnt"] / inc
     df["installment_to_income"] = df["installment"] * 12 / inc
-    # months on book: to the snapshot for live loans, to the last payment for finished loans
-    end = np.where(df["portfolio"], snapshot, last_pymnt.fillna(df["issue_d"]))
-    df["months_on_book"] = ((pd.to_datetime(end) - df["issue_d"]).dt.days / 30.44).round()
+    # loan age AT THE SNAPSHOT for every loan (a function of the issue date only). Not a model feature:
+    # it describes the live portfolio. (v2 ran it to the last payment, which leaked how loans ended.)
+    df["months_on_book"] = ((snapshot - df["issue_d"]).dt.days / 30.44).round()
     df["pct_term_elapsed"] = (df["months_on_book"] / df["term_months"]).clip(upper=1)
     df["prncp_paid_pct"] = df["total_rec_prncp"] / df["funded_amnt"]
     df["late_fee_flag"] = df["total_rec_late_fee"] > 0
@@ -106,6 +115,7 @@ def clean(df: pd.DataFrame) -> pd.DataFrame:
     for c in df.select_dtypes(include="float64").columns:
         df[c] = df[c].astype("float32")
     df.attrs["snapshot"] = str(snapshot.date())
+    df.attrs["last_labelled"] = str(last_labelled.date())
     return df.sort_values("issue_d").reset_index(drop=True)
 
 
@@ -115,7 +125,12 @@ def main() -> None:
     df.to_parquet(OUT / "loans_clean.parquet", compression="zstd", index=False)
     df.sample(50_000, random_state=SEED).to_parquet(OUT / "sample.parquet", compression="zstd", index=False)
 
-    print(f"rows {len(df):,}  cols {df.shape[1]}  snapshot {df.attrs['snapshot']}")
+    print(f"rows {len(df):,}  cols {df.shape[1]}  snapshot {df.attrs['snapshot']}  "
+          f"labelled through {df.attrs['last_labelled']}")
+    for s in ("train", "test"):
+        part = df[df["split"] == s]
+        print(s, "issued", part["issue_d"].min().date(), "to", part["issue_d"].max().date())
+    print("bad rate by issue year:", df.groupby(df["issue_d"].dt.year)["default"].mean().round(3).to_dict())
     print(df.groupby("split", observed=True)["default"].agg(["size", "mean"]).rename(columns={"mean": "bad_rate"}))
     print("portfolio (live) loans:", int(df["portfolio"].sum()))
     for f in ("loans_clean.parquet", "sample.parquet"):

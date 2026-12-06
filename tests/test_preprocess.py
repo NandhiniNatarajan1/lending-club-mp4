@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.features import model_a, model_b
+from src.features import model_a, no_bureau
 from src.preprocess import NEVER, Preprocessor
 
 SAMPLE = Path(__file__).resolve().parents[1] / "data" / "sample.parquet"
@@ -85,7 +85,7 @@ def test_missing_column_is_an_error():
 
 
 @pytest.mark.skipif(not SAMPLE.exists(), reason="data/sample.parquet not present")
-@pytest.mark.parametrize("cols", [model_a(), model_a(False, False), model_b()])
+@pytest.mark.parametrize("cols", [model_a(), model_a(False, False), no_bureau()])
 def test_real_sample_and_pickle(cols):
     df = pd.read_parquet(SAMPLE)
     tr, te = df.iloc[:40_000][cols], df.iloc[40_000:][cols]

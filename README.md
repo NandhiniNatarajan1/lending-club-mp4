@@ -11,53 +11,80 @@ The data is too big for git, so it's attached to a GitHub release. The repo only
 2. From the repo folder:
 
 ```
-gh release download data-v2 -D data --clobber
+gh release download data-v3 -D data --clobber
 ```
 
 That gives you `data/loans_clean.parquet`. `data/sample.parquet` (50k rows) is already in the repo for
 quick tests.
 
-```python
-import pandas as pd
-df = pd.read_parquet("data/loans_clean.parquet")
-```
-
 **On Colab:** upload the parquet to your Drive and read it from there, or run
 `!gh release download ...` after `!gh auth login --with-token` using your own token.
 
-If the cleaning changes, there will be a new release (`data-v3`, ...). Always say which version your results use.
+Always say which data version your results use.
 
 | Version | Change |
 |---|---|
-| `data-v1` | First cleaned file. Train = 2007–2013. **Don't use:** bureau fields are blank for every pre-2013 loan |
-| `data-v2` | **Current.** Train = 2013 only, tiny categories merged, shared `src/preprocess.py` |
+| `data-v1` | **Don't use.** Train 2007–2013: bureau fields blank for every pre-2013 loan |
+| `data-v2` | **Don't use.** Target counted finished loans only (selection bias); loan age and a price proxy leaked |
+| `data-v3` | **Current.** 12-month target, no selection, leaks removed (see below) |
 
 ## What's in the cleaned file
 
 887,382 loans issued 2007–2015, one row each, 94 columns, as of the data snapshot (Feb 2016). Built by
 `src/clean.py` from the four `LoanStats3*` files.
 
-| Split | Loans | Bad rate |
-|---|---|---|
-| `train` (issued 2013) | 78,717 | 21.9% |
-| `test` (issued 2014–2015) | 118,396 | 25.8% |
-| `pre2013` (finished, issued 2007–2012) | 90,755 | 16.3% |
-| `none` = live portfolio (no outcome yet) | 599,514 | — |
+### Target: default within 12 months
+
+`default` = 1 if the loan ended badly (Charged Off, Default, Late 31–120 days) **and its last payment came within
+12 months of issue**. Otherwise 0: paid off, still current, or went bad later. A loan is labelled only if it was
+at least 16 months old at the snapshot (12 months + 4 for a missed payment to show up), so loans issued through
+Oct 2014 are labelled and newer ones are `too_new`.
+
+Every loan in a labelled cohort counts, finished or still running, so there is no selection on loans that happened
+to finish by Feb 2016. A 12-month default probability is also the standard measure a bank's risk team uses.
+
+| Split | Issued | Loans | Bad rate |
+|---|---|---|---|
+| `train` | Sep 2012 – Dec 2013 | 159,554 | 4.3% |
+| `test` | Jan 2014 – Oct 2014 | 200,268 | 4.6% |
+| `pre_bureau` | 2007 – Aug 2012 | 71,104 | 5.1% |
+| `too_new` | after Oct 2014 | 456,456 | — (no label) |
+
+Bad rate by issue year: 2012 5.0%, 2013 4.2%, 2014 4.6% (2007–2008 were 8.3–8.5%, during the financial crisis). It stays flat, which is the check that selection is gone.
 
 | Column | Meaning |
 |---|---|
-| `default` | **Target.** 1 = Charged Off, Default, Late 31–120 days. 0 = Fully Paid. Blank = still running |
-| `split` | `train`, `test`, `pre2013`, `none` (see above) |
-| `portfolio` | True for live loans (Current, In Grace, Late 16–30). The book we score in Phase 4 |
-| `credit_policy_fail` | Loan didn't meet LC's current credit policy (pre-2013 only) |
+| `default` | **Target**, 12-month default (above). Blank = `too_new` |
+| `split` | `train`, `test`, `pre_bureau`, `too_new` |
+| `portfolio` | True for loans still running in Feb 2016 (Current, In Grace, Late 16–30): the book we score. A portfolio loan can be in train/test too, with its 12-month outcome |
+| `loan_status` | Final status in Feb 2016. Use it for LGD (charged-off loans), not as a feature |
 
-Train only on `split == "train"`, evaluate on `split == "test"`. Never train on `portfolio` loans.
+Train only on `split == "train"`, evaluate on `split == "test"`.
 
-**Why train on 2013 only:** the credit-bureau columns (`tot_cur_bal`, `bc_util`, `num_*`, `mo_sin_*`...) were
-not collected before 2013. Every pre-2013 loan has them blank, while 99.4% of the live portfolio has them. Training
-on older loans would teach the models "blank = old loan", a pattern that never shows up in test or the portfolio.
-`pre2013` is kept only for one extra experiment: train on 2007–2013 *without* the bureau columns, to measure how
-much the bureau data adds.
+**Why train starts Sep 2012:** LendingClub started recording the credit-bureau columns (`tot_cur_bal`, `bc_util`,
+`num_*`, `mo_sin_*`...) with loans issued Sep 2012. Every earlier loan has them blank. `pre_bureau` is kept only
+for the no-bureau experiment: train on `pre_bureau` + `train` with `no_bureau()` features, to measure what the
+bureau data adds.
+
+## Feature groups: import them, don't retype them
+
+```python
+from src.features import model_a, no_bureau, TARGET
+cols = model_a(with_fico=False, with_grade=True)    # the "no FICO" ablation
+```
+
+| Group | What | Use |
+|---|---|---|
+| `ORIGINATION` | Application data, bureau fields, `credit_hist_months`, `loan_to_income` | Always |
+| `FICO` | FICO at origination | Removed in "no FICO" |
+| `LC_GRADE` | `grade`, `sub_grade`, `int_rate`, `installment`, `installment_to_income` | Removed together in "no grade" |
+| `BUREAU` | The 37 fields recorded from Sep 2012 | Removed by `no_bureau()` |
+| `AGE` | `months_on_book`, `pct_term_elapsed` (age at the snapshot) | **Not a feature.** Describes the live portfolio |
+| `IN_LIFE` | Payments made, late fees, latest FICO | **Not a feature.** Shows Feb 2016, after the 12-month window |
+| `LGD_ONLY` | `recoveries`, `collection_recovery_fee` | **Not a feature.** Only for loss given default |
+
+The FICO/grade comparison is 4 models × 4 sets: `model_a()`, `model_a(with_fico=False)`,
+`model_a(with_grade=False)`, `model_a(False, False)`.
 
 ## Preprocessing: everyone uses the same one
 
@@ -82,58 +109,48 @@ Xte = pre.transform(X_te)             # then apply to test / portfolio
 For the API, put it in a pipeline with the model so raw inputs go in: `Pipeline([("pre", Preprocessor()), ("model", xgb)])`
 and save it with `joblib.dump`.
 
-What it does, in order:
-
 | Step | Rule |
 |---|---|
-| Cap | Every number capped at the 1st and 99th percentile of train (`annual_inc` up to $8.7M, `revol_util` up to 892%) |
+| Cap | Every number capped at the 1st and 99th percentile of train |
 | Blanks, "never happened" | `mths_since_*` → 999 (e.g. never delinquent) |
 | Other blanks | Train median |
-| Missing flags | `<col>_missing` = 1 for every column that had blanks in train, so models can still use "was blank" |
+| Missing flags | `<col>_missing` = 1 for every column that had blanks in train |
 | Grades | Ordinal: `grade` A=1…G=7, `sub_grade` A1=1…G5=35 |
 | Categories | One-hot, columns fixed from train; a category never seen in train becomes all zeros |
 | Scale (ANN only) | Standardize the non-0/1 columns with train mean and std |
 
-Output is a float32 DataFrame with the same columns every time.
+**Class imbalance:** about 4–5% of loans are bad. Use class weights (`scale_pos_weight` in XGBoost), and report
+PR-AUC as well as ROC-AUC.
 
-### Feature groups: import them, don't retype them
-
-```python
-from src.features import model_a, model_b, TARGET
-X_cols = model_a(with_fico=False, with_grade=True)    # the "no FICO" ablation
-```
-
-| Group | What | Use |
-|---|---|---|
-| `ORIGINATION` | Application data + engineered ratios | Always |
-| `FICO` | FICO at origination | Removed in "no FICO" |
-| `LC_GRADE` | `grade`, `sub_grade`, `int_rate`, `installment` | Removed together in "no grade" |
-| `AGE` | `months_on_book`, `pct_term_elapsed` | Model A and B |
-| `IN_LIFE` | Payments made, late fees, latest FICO, FICO drift | **Model B only**, with the leakage caveat |
-| `LGD_ONLY` | `recoveries`, `collection_recovery_fee` | **Never a feature.** Only for estimating loss given default |
-
-### Cleaning decisions (for the report)
+## Cleaning decisions (for the report)
 
 - Dropped: IDs, URLs, free text (`desc`, `title`, `emp_title`), `zip_code`, constant columns, investor-share
-  duplicates, and columns more than 95% missing (joint-application and recent-installment fields, mostly 2015 only).
+  duplicates, and columns more than 95% missing (joint-application and recent-installment fields).
 - Dropped because they give away the outcome: `total_pymnt` (includes recoveries), `next_pymnt_d` (blank once
   charged off), raw payment and credit-pull dates.
 - Converted: `int_rate`/`revol_util` from "%" text, `term` → `term_months`, `emp_length` → years,
   `earliest_cr_line` → `credit_hist_months`.
-- Added: `fico_avg`, `last_fico_avg`, `fico_drift`, `loan_to_income`, `installment_to_income`, `months_on_book`,
-  `pct_term_elapsed`, `prncp_paid_pct`, `late_fee_flag`.
 - Merged tiny groups: `home_ownership` NONE/ANY → OTHER (228 loans), `purpose` educational → other (423 loans).
-- Checked: no duplicate loans or rows, no infinite values, no negative ages. The only negatives are in
-  `fico_drift`, which is expected (FICO went down).
-- Blanks, extreme values and encoding are handled in `src/preprocess.py`, fitted on train only (see above).
+- Checked: no duplicate loans or rows, no infinite values.
+
+### Fixed in data-v3 (found in a review of v2)
+
+| Problem in v2 | Evidence | Fix |
+|---|---|---|
+| Loan-age leak: `months_on_book` ran to the last payment, so it recorded how loans ended | Train loans with 0 months: 95.7% bad; 35+ months: 1.7% | Age now measured to the snapshot for every loan, and not a feature |
+| Price leak: `installment_to_income` ÷ `loan_to_income` = annuity factor = interest rate | Rank correlation with `int_rate`: 0.998 (36-month), 0.994 (60-month) | Moved to `LC_GRADE` |
+| Selection: only loans finished by Feb 2016 were kept | 62% of 2013, 36% of 2014, 9% of 2015 36-month loans, mostly early payoffs and early defaults | 12-month target over every loan in a cohort |
+| Late loans counted as bad | 31% of test bads | Under the 12-month target, late loans count only if they stopped paying in the first 12 months |
+
+`tests/test_features.py` guards against all four: no outcome columns in any feature set, no price proxy in the
+"no grade" set, no single feature with an AUC above 0.75, and a flat bad rate across years.
 
 ### Known caveats
 
-- **Snapshot leakage:** the file is the final state of every loan. For charged-off loans, in-life columns show
-  the state after default. That's why `IN_LIFE` is Model B only.
-- **Finished-loan bias:** only 58% of 2013 loans (and fewer from 2014–2015) have finished. The ones still running
-  are mostly good loans, so finished loans look riskier than the whole vintage. Ranking metrics (AUC, KS) are still
-  fair; predicted default probabilities run high, so recalibrate or call dollar losses conservative.
+- **12 months from issue:** the target is default in a loan's first 12 months. For older live loans, read it as
+  an approximation of "the next 12 months".
+- **Cured loans:** a loan that fell behind in its first year and then caught up counts as good; the file only shows
+  the final status.
 - **Survivorship:** only approved loans are in the data.
 
 ## Rebuild the data yourself
@@ -143,16 +160,16 @@ Put the raw `LoanStats3*_securev1.csv` files in `data/raw/`, then:
 ```
 pip install -r requirements.txt
 python src/clean.py
-python -m pytest tests     # checks the preprocessing
+python -m pytest tests
 ```
 
 ## Layout
 
 ```
 src/clean.py      raw CSVs -> data/loans_clean.parquet
-src/features.py   shared feature lists (Model A / B, ablations)
+src/features.py   shared feature lists (FICO / grade / bureau experiments)
 src/preprocess.py shared preprocessing (fit on train only)
-tests/            tests for the preprocessing
+tests/            leak guards and preprocessing tests
 notebooks/        one notebook per person
 data/             gitignored except sample.parquet
 ```
