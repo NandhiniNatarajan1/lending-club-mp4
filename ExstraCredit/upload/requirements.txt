@@ -1,0 +1,6 @@
+# What the upload folder needs on PythonAnywhere (no scikit-learn, no joblib).
+# xgboost-cpu is the same xgboost module without the large NVIDIA library (fits the free disk quota).
+xgboost-cpu==3.4.1
+pandas==3.1.2
+numpy==2.5.5
+flask==3.1.3

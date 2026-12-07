@@ -1,0 +1,3084 @@
+{
+ "model": {
+  "name": "XGBoost, all features (model_a), data-v3",
+  "target": "default within 12 months of issue",
+  "test_auc": 0.7122,
+  "train_period": "Sep 2012 \u2013 Dec 2013",
+  "book_period": "Jan \u2013 Oct 2014"
+ },
+ "cards": [
+  {
+   "id": "loan",
+   "title": "Loan",
+   "subtitle": "Terms of the loan on the book",
+   "share": 0.2706,
+   "n_fields": 5
+  },
+  {
+   "id": "borrower",
+   "title": "Borrower",
+   "subtitle": "As reported at origination",
+   "share": 0.2054,
+   "n_fields": 7
+  },
+  {
+   "id": "activity",
+   "title": "Credit file highlights",
+   "subtitle": "Recent credit activity: the bureau fields the model relies on most",
+   "share": 0.3002,
+   "n_fields": 12
+  },
+  {
+   "id": "full",
+   "title": "Full credit file",
+   "collapsed": true,
+   "subtitle": "Optional. Anything left blank is set to a typical 2012\u201313 borrower",
+   "share": 0.2238,
+   "n_fields": 42
+  }
+ ],
+ "full_groups": [
+  "Delinquency & public records",
+  "Balances & limits",
+  "Accounts & account ages",
+  "Listing details"
+ ],
+ "fields": [
+  {
+   "key": "loan_amnt",
+   "label": "Loan amount",
+   "card": "loan",
+   "kind": "money",
+   "columns": [
+    "loan_amnt"
+   ],
+   "help": "Amount originally lent.",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 12800.0,
+   "typical_label": "$12,800",
+   "share": 0.01864,
+   "high_impact": false
+  },
+  {
+   "key": "term_months",
+   "label": "Term",
+   "card": "loan",
+   "kind": "select",
+   "columns": [
+    "term_months"
+   ],
+   "options": [
+    [
+     "36",
+     "36 months"
+    ],
+    [
+     "60",
+     "60 months"
+    ]
+   ],
+   "never": false,
+   "step": null,
+   "min": 0,
+   "max": null,
+   "typical": "36",
+   "typical_label": "36 months",
+   "share": 0.0089,
+   "high_impact": false
+  },
+  {
+   "key": "sub_grade",
+   "label": "LendingClub sub-grade",
+   "card": "loan",
+   "kind": "select",
+   "columns": [
+    "sub_grade",
+    "grade"
+   ],
+   "help": "LendingClub's rating at origination, from A1 (safest) to G5. Also sets the letter grade.",
+   "options": [
+    [
+     "A1",
+     "A1"
+    ],
+    [
+     "A2",
+     "A2"
+    ],
+    [
+     "A3",
+     "A3"
+    ],
+    [
+     "A4",
+     "A4"
+    ],
+    [
+     "A5",
+     "A5"
+    ],
+    [
+     "B1",
+     "B1"
+    ],
+    [
+     "B2",
+     "B2"
+    ],
+    [
+     "B3",
+     "B3"
+    ],
+    [
+     "B4",
+     "B4"
+    ],
+    [
+     "B5",
+     "B5"
+    ],
+    [
+     "C1",
+     "C1"
+    ],
+    [
+     "C2",
+     "C2"
+    ],
+    [
+     "C3",
+     "C3"
+    ],
+    [
+     "C4",
+     "C4"
+    ],
+    [
+     "C5",
+     "C5"
+    ],
+    [
+     "D1",
+     "D1"
+    ],
+    [
+     "D2",
+     "D2"
+    ],
+    [
+     "D3",
+     "D3"
+    ],
+    [
+     "D4",
+     "D4"
+    ],
+    [
+     "D5",
+     "D5"
+    ],
+    [
+     "E1",
+     "E1"
+    ],
+    [
+     "E2",
+     "E2"
+    ],
+    [
+     "E3",
+     "E3"
+    ],
+    [
+     "E4",
+     "E4"
+    ],
+    [
+     "E5",
+     "E5"
+    ],
+    [
+     "F1",
+     "F1"
+    ],
+    [
+     "F2",
+     "F2"
+    ],
+    [
+     "F3",
+     "F3"
+    ],
+    [
+     "F4",
+     "F4"
+    ],
+    [
+     "F5",
+     "F5"
+    ],
+    [
+     "G1",
+     "G1"
+    ],
+    [
+     "G2",
+     "G2"
+    ],
+    [
+     "G3",
+     "G3"
+    ],
+    [
+     "G4",
+     "G4"
+    ],
+    [
+     "G5",
+     "G5"
+    ]
+   ],
+   "never": false,
+   "step": null,
+   "min": 0,
+   "max": null,
+   "typical": "B3",
+   "typical_label": "B3",
+   "share": 0.06226,
+   "high_impact": true
+  },
+  {
+   "key": "int_rate",
+   "label": "Interest rate",
+   "card": "loan",
+   "kind": "percent",
+   "columns": [
+    "int_rate"
+   ],
+   "help": "Leave blank to use the typical rate for the sub-grade.",
+   "never": false,
+   "step": 0.01,
+   "min": 0,
+   "max": 40,
+   "typical": 14.33,
+   "typical_label": "14.33%",
+   "share": 0.14974,
+   "high_impact": true
+  },
+  {
+   "key": "purpose",
+   "label": "Loan purpose",
+   "card": "loan",
+   "kind": "select",
+   "columns": [
+    "purpose"
+   ],
+   "options": [
+    [
+     "debt_consolidation",
+     "Debt consolidation"
+    ],
+    [
+     "credit_card",
+     "Credit card refinancing"
+    ],
+    [
+     "home_improvement",
+     "Home improvement"
+    ],
+    [
+     "major_purchase",
+     "Major purchase"
+    ],
+    [
+     "small_business",
+     "Small business"
+    ],
+    [
+     "car",
+     "Car"
+    ],
+    [
+     "medical",
+     "Medical"
+    ],
+    [
+     "moving",
+     "Moving"
+    ],
+    [
+     "house",
+     "Home purchase"
+    ],
+    [
+     "vacation",
+     "Vacation"
+    ],
+    [
+     "wedding",
+     "Wedding"
+    ],
+    [
+     "renewable_energy",
+     "Renewable energy"
+    ],
+    [
+     "other",
+     "Other"
+    ]
+   ],
+   "never": false,
+   "step": null,
+   "min": 0,
+   "max": null,
+   "typical": "debt_consolidation",
+   "typical_label": "Debt consolidation",
+   "share": 0.03106,
+   "high_impact": true
+  },
+  {
+   "key": "annual_inc",
+   "label": "Annual income",
+   "card": "borrower",
+   "kind": "money",
+   "columns": [
+    "annual_inc"
+   ],
+   "help": "Stated at application.",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 63000.0,
+   "typical_label": "$63,000",
+   "share": 0.07088,
+   "high_impact": true
+  },
+  {
+   "key": "dti",
+   "label": "Debt-to-income ratio",
+   "card": "borrower",
+   "kind": "percent",
+   "columns": [
+    "dti"
+   ],
+   "help": "Monthly debt payments, excluding the mortgage and this loan, divided by monthly income.",
+   "never": false,
+   "step": 0.01,
+   "min": 0,
+   "max": 100,
+   "typical": 16.95,
+   "typical_label": "16.95%",
+   "share": 0.04178,
+   "high_impact": true
+  },
+  {
+   "key": "fico",
+   "label": "FICO score",
+   "card": "borrower",
+   "kind": "fico",
+   "columns": [
+    "fico_range_low",
+    "fico_range_high",
+    "fico_avg"
+   ],
+   "help": "At origination. LendingClub required at least 660; stored as its 5-point band (e.g. 740\u2013744).",
+   "never": false,
+   "step": 1,
+   "min": 300,
+   "max": 850,
+   "typical": 692.0,
+   "typical_label": "692",
+   "share": 0.02136,
+   "high_impact": false
+  },
+  {
+   "key": "emp_length_yrs",
+   "label": "Years employed",
+   "card": "borrower",
+   "kind": "select",
+   "columns": [
+    "emp_length_yrs"
+   ],
+   "options": [
+    [
+     "0",
+     "Less than 1 year"
+    ],
+    [
+     "1",
+     "1 year"
+    ],
+    [
+     "2",
+     "2 years"
+    ],
+    [
+     "3",
+     "3 years"
+    ],
+    [
+     "4",
+     "4 years"
+    ],
+    [
+     "5",
+     "5 years"
+    ],
+    [
+     "6",
+     "6 years"
+    ],
+    [
+     "7",
+     "7 years"
+    ],
+    [
+     "8",
+     "8 years"
+    ],
+    [
+     "9",
+     "9 years"
+    ],
+    [
+     "10",
+     "10+ years"
+    ],
+    [
+     "__na__",
+     "Not provided"
+    ]
+   ],
+   "never": false,
+   "step": null,
+   "min": 0,
+   "max": null,
+   "typical": "7",
+   "typical_label": "7 years",
+   "share": 0.01427,
+   "high_impact": false
+  },
+  {
+   "key": "home_ownership",
+   "label": "Home ownership",
+   "card": "borrower",
+   "kind": "select",
+   "columns": [
+    "home_ownership"
+   ],
+   "options": [
+    [
+     "MORTGAGE",
+     "Mortgage"
+    ],
+    [
+     "RENT",
+     "Rent"
+    ],
+    [
+     "OWN",
+     "Own outright"
+    ],
+    [
+     "OTHER",
+     "Other"
+    ]
+   ],
+   "never": false,
+   "step": null,
+   "min": 0,
+   "max": null,
+   "typical": "MORTGAGE",
+   "typical_label": "Mortgage",
+   "share": 0.02046,
+   "high_impact": false
+  },
+  {
+   "key": "verification_status",
+   "label": "Income verification",
+   "card": "borrower",
+   "kind": "select",
+   "columns": [
+    "verification_status"
+   ],
+   "help": "Whether LendingClub checked the stated income.",
+   "options": [
+    [
+     "Not Verified",
+     "Not verified"
+    ],
+    [
+     "Source Verified",
+     "Income source verified"
+    ],
+    [
+     "Verified",
+     "Income verified"
+    ]
+   ],
+   "never": false,
+   "step": null,
+   "min": 0,
+   "max": null,
+   "typical": "Verified",
+   "typical_label": "Income verified",
+   "share": 0.00977,
+   "high_impact": false
+  },
+  {
+   "key": "addr_state",
+   "label": "State",
+   "card": "borrower",
+   "kind": "select",
+   "columns": [
+    "addr_state"
+   ],
+   "options": [
+    [
+     "AL",
+     "Alabama"
+    ],
+    [
+     "AK",
+     "Alaska"
+    ],
+    [
+     "AZ",
+     "Arizona"
+    ],
+    [
+     "AR",
+     "Arkansas"
+    ],
+    [
+     "CA",
+     "California"
+    ],
+    [
+     "CO",
+     "Colorado"
+    ],
+    [
+     "CT",
+     "Connecticut"
+    ],
+    [
+     "DE",
+     "Delaware"
+    ],
+    [
+     "DC",
+     "District of Columbia"
+    ],
+    [
+     "FL",
+     "Florida"
+    ],
+    [
+     "GA",
+     "Georgia"
+    ],
+    [
+     "HI",
+     "Hawaii"
+    ],
+    [
+     "ID",
+     "Idaho"
+    ],
+    [
+     "IL",
+     "Illinois"
+    ],
+    [
+     "IN",
+     "Indiana"
+    ],
+    [
+     "IA",
+     "Iowa"
+    ],
+    [
+     "KS",
+     "Kansas"
+    ],
+    [
+     "KY",
+     "Kentucky"
+    ],
+    [
+     "LA",
+     "Louisiana"
+    ],
+    [
+     "ME",
+     "Maine"
+    ],
+    [
+     "MD",
+     "Maryland"
+    ],
+    [
+     "MA",
+     "Massachusetts"
+    ],
+    [
+     "MI",
+     "Michigan"
+    ],
+    [
+     "MN",
+     "Minnesota"
+    ],
+    [
+     "MS",
+     "Mississippi"
+    ],
+    [
+     "MO",
+     "Missouri"
+    ],
+    [
+     "MT",
+     "Montana"
+    ],
+    [
+     "NE",
+     "Nebraska"
+    ],
+    [
+     "NV",
+     "Nevada"
+    ],
+    [
+     "NH",
+     "New Hampshire"
+    ],
+    [
+     "NJ",
+     "New Jersey"
+    ],
+    [
+     "NM",
+     "New Mexico"
+    ],
+    [
+     "NY",
+     "New York"
+    ],
+    [
+     "NC",
+     "North Carolina"
+    ],
+    [
+     "ND",
+     "North Dakota"
+    ],
+    [
+     "OH",
+     "Ohio"
+    ],
+    [
+     "OK",
+     "Oklahoma"
+    ],
+    [
+     "OR",
+     "Oregon"
+    ],
+    [
+     "PA",
+     "Pennsylvania"
+    ],
+    [
+     "RI",
+     "Rhode Island"
+    ],
+    [
+     "SC",
+     "South Carolina"
+    ],
+    [
+     "SD",
+     "South Dakota"
+    ],
+    [
+     "TN",
+     "Tennessee"
+    ],
+    [
+     "TX",
+     "Texas"
+    ],
+    [
+     "UT",
+     "Utah"
+    ],
+    [
+     "VT",
+     "Vermont"
+    ],
+    [
+     "VA",
+     "Virginia"
+    ],
+    [
+     "WA",
+     "Washington"
+    ],
+    [
+     "WV",
+     "West Virginia"
+    ],
+    [
+     "WI",
+     "Wisconsin"
+    ],
+    [
+     "WY",
+     "Wyoming"
+    ]
+   ],
+   "never": false,
+   "step": null,
+   "min": 0,
+   "max": null,
+   "typical": "CA",
+   "typical_label": "California",
+   "share": 0.02689,
+   "high_impact": false
+  },
+  {
+   "key": "acc_open_past_24mths",
+   "label": "Accounts opened, last 24 months",
+   "card": "activity",
+   "kind": "count",
+   "columns": [
+    "acc_open_past_24mths"
+   ],
+   "help": "New credit lines in the last 2 years: the model's strongest credit-bureau signal.",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 4.0,
+   "typical_label": "4",
+   "share": 0.06096,
+   "high_impact": true
+  },
+  {
+   "key": "num_tl_op_past_12m",
+   "label": "Accounts opened, last 12 months",
+   "card": "activity",
+   "kind": "count",
+   "columns": [
+    "num_tl_op_past_12m"
+   ],
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 2.0,
+   "typical_label": "2",
+   "share": 0.02585,
+   "high_impact": false
+  },
+  {
+   "key": "inq_last_6mths",
+   "label": "Credit inquiries, last 6 months",
+   "card": "activity",
+   "kind": "count",
+   "columns": [
+    "inq_last_6mths"
+   ],
+   "help": "Hard credit checks, excluding auto and mortgage.",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 0.0,
+   "typical_label": "0",
+   "share": 0.01546,
+   "high_impact": false
+  },
+  {
+   "key": "mths_since_recent_inq",
+   "label": "Months since latest inquiry",
+   "card": "activity",
+   "kind": "months",
+   "columns": [
+    "mths_since_recent_inq"
+   ],
+   "help": "Tick Never if no inquiry is on file.",
+   "never": true,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 6.0,
+   "typical_label": "6 months",
+   "share": 0.03046,
+   "high_impact": false
+  },
+  {
+   "key": "pct_tl_nvr_dlq",
+   "label": "Accounts never late",
+   "card": "activity",
+   "kind": "percent",
+   "columns": [
+    "pct_tl_nvr_dlq"
+   ],
+   "help": "Share of all accounts never paid late.",
+   "never": false,
+   "step": 0.01,
+   "min": 0,
+   "max": 100,
+   "typical": 100.0,
+   "typical_label": "100%",
+   "share": 0.03099,
+   "high_impact": false
+  },
+  {
+   "key": "percent_bc_gt_75",
+   "label": "Bankcards over 75% of limit",
+   "card": "activity",
+   "kind": "percent",
+   "columns": [
+    "percent_bc_gt_75"
+   ],
+   "help": "Share of the borrower's bankcards using more than 75% of their limit.",
+   "never": false,
+   "step": 0.01,
+   "min": 0,
+   "max": 100,
+   "typical": 50.0,
+   "typical_label": "50%",
+   "share": 0.02094,
+   "high_impact": false
+  },
+  {
+   "key": "revol_util",
+   "label": "Revolving utilization",
+   "card": "activity",
+   "kind": "percent",
+   "columns": [
+    "revol_util"
+   ],
+   "help": "Revolving balance divided by revolving limit.",
+   "never": false,
+   "step": 0.01,
+   "min": 0,
+   "max": 150,
+   "typical": 60.5,
+   "typical_label": "60.5%",
+   "share": 0.00891,
+   "high_impact": false
+  },
+  {
+   "key": "num_actv_rev_tl",
+   "label": "Active revolving accounts",
+   "card": "activity",
+   "kind": "count",
+   "columns": [
+    "num_actv_rev_tl"
+   ],
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 5.0,
+   "typical_label": "5",
+   "share": 0.02587,
+   "high_impact": false
+  },
+  {
+   "key": "total_il_high_credit_limit",
+   "label": "Installment credit limit",
+   "card": "activity",
+   "kind": "money",
+   "columns": [
+    "total_il_high_credit_limit"
+   ],
+   "help": "Combined original amount of installment loans, such as auto and student loans.",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 25752.0,
+   "typical_label": "$25,752",
+   "share": 0.03081,
+   "high_impact": false
+  },
+  {
+   "key": "mths_since_recent_bc",
+   "label": "Months since newest bankcard",
+   "card": "activity",
+   "kind": "months",
+   "columns": [
+    "mths_since_recent_bc"
+   ],
+   "never": true,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 15.0,
+   "typical_label": "15 months",
+   "share": 0.02319,
+   "high_impact": false
+  },
+  {
+   "key": "mo_sin_rcnt_rev_tl_op",
+   "label": "Months since newest revolving account",
+   "card": "activity",
+   "kind": "months",
+   "columns": [
+    "mo_sin_rcnt_rev_tl_op"
+   ],
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 9.0,
+   "typical_label": "9 months",
+   "share": 0.02195,
+   "high_impact": false
+  },
+  {
+   "key": "credit_hist_years",
+   "label": "Length of credit history",
+   "card": "activity",
+   "kind": "years",
+   "columns": [
+    "credit_hist_months"
+   ],
+   "help": "Years since the borrower's first credit line.",
+   "never": false,
+   "step": 0.1,
+   "min": 0,
+   "max": null,
+   "typical": 14.33,
+   "typical_label": "14.33 years",
+   "share": 0.00485,
+   "high_impact": false
+  },
+  {
+   "key": "delinq_2yrs",
+   "label": "Delinquencies, last 2 years",
+   "card": "full",
+   "kind": "count",
+   "columns": [
+    "delinq_2yrs"
+   ],
+   "help": "Times 30+ days late.",
+   "group": "Delinquency & public records",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 0.0,
+   "typical_label": "0",
+   "share": 0.0061,
+   "high_impact": false
+  },
+  {
+   "key": "mths_since_last_delinq",
+   "label": "Months since last delinquency",
+   "card": "full",
+   "kind": "months",
+   "columns": [
+    "mths_since_last_delinq"
+   ],
+   "group": "Delinquency & public records",
+   "never": true,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": null,
+   "typical_label": "Never",
+   "share": 0.00614,
+   "high_impact": false
+  },
+  {
+   "key": "num_tl_30dpd",
+   "label": "Accounts 30 days late now",
+   "card": "full",
+   "kind": "count",
+   "columns": [
+    "num_tl_30dpd"
+   ],
+   "group": "Delinquency & public records",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 0.0,
+   "typical_label": "0",
+   "share": 0.0,
+   "high_impact": false
+  },
+  {
+   "key": "num_tl_90g_dpd_24m",
+   "label": "Accounts 90+ days late, last 24 months",
+   "card": "full",
+   "kind": "count",
+   "columns": [
+    "num_tl_90g_dpd_24m"
+   ],
+   "group": "Delinquency & public records",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 0.0,
+   "typical_label": "0",
+   "share": 0.0,
+   "high_impact": false
+  },
+  {
+   "key": "num_tl_120dpd_2m",
+   "label": "Accounts 120+ days late, last 2 months",
+   "card": "full",
+   "kind": "count",
+   "columns": [
+    "num_tl_120dpd_2m"
+   ],
+   "group": "Delinquency & public records",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 0.0,
+   "typical_label": "0",
+   "share": 0.00083,
+   "high_impact": false
+  },
+  {
+   "key": "num_accts_ever_120_pd",
+   "label": "Accounts ever 120+ days late",
+   "card": "full",
+   "kind": "count",
+   "columns": [
+    "num_accts_ever_120_pd"
+   ],
+   "group": "Delinquency & public records",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 0.0,
+   "typical_label": "0",
+   "share": 0.00035,
+   "high_impact": false
+  },
+  {
+   "key": "mths_since_last_major_derog",
+   "label": "Months since last 90+ day rating",
+   "card": "full",
+   "kind": "months",
+   "columns": [
+    "mths_since_last_major_derog"
+   ],
+   "group": "Delinquency & public records",
+   "never": true,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": null,
+   "typical_label": "Never",
+   "share": 0.00382,
+   "high_impact": false
+  },
+  {
+   "key": "mths_since_recent_bc_dlq",
+   "label": "Months since last bankcard delinquency",
+   "card": "full",
+   "kind": "months",
+   "columns": [
+    "mths_since_recent_bc_dlq"
+   ],
+   "group": "Delinquency & public records",
+   "never": true,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": null,
+   "typical_label": "Never",
+   "share": 0.00179,
+   "high_impact": false
+  },
+  {
+   "key": "mths_since_recent_revol_delinq",
+   "label": "Months since last revolving delinquency",
+   "card": "full",
+   "kind": "months",
+   "columns": [
+    "mths_since_recent_revol_delinq"
+   ],
+   "group": "Delinquency & public records",
+   "never": true,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": null,
+   "typical_label": "Never",
+   "share": 0.00382,
+   "high_impact": false
+  },
+  {
+   "key": "acc_now_delinq",
+   "label": "Accounts delinquent now",
+   "card": "full",
+   "kind": "count",
+   "columns": [
+    "acc_now_delinq"
+   ],
+   "group": "Delinquency & public records",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 0.0,
+   "typical_label": "0",
+   "share": 0.0,
+   "high_impact": false
+  },
+  {
+   "key": "delinq_amnt",
+   "label": "Past-due amount owed",
+   "card": "full",
+   "kind": "money",
+   "columns": [
+    "delinq_amnt"
+   ],
+   "group": "Delinquency & public records",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 0.0,
+   "typical_label": "$0",
+   "share": 0.0,
+   "high_impact": false
+  },
+  {
+   "key": "chargeoff_within_12_mths",
+   "label": "Charge-offs, last 12 months",
+   "card": "full",
+   "kind": "count",
+   "columns": [
+    "chargeoff_within_12_mths"
+   ],
+   "group": "Delinquency & public records",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 0.0,
+   "typical_label": "0",
+   "share": 0.0,
+   "high_impact": false
+  },
+  {
+   "key": "collections_12_mths_ex_med",
+   "label": "Collections, last 12 months (non-medical)",
+   "card": "full",
+   "kind": "count",
+   "columns": [
+    "collections_12_mths_ex_med"
+   ],
+   "group": "Delinquency & public records",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 0.0,
+   "typical_label": "0",
+   "share": 0.0,
+   "high_impact": false
+  },
+  {
+   "key": "tot_coll_amt",
+   "label": "Total collections owed",
+   "card": "full",
+   "kind": "money",
+   "columns": [
+    "tot_coll_amt"
+   ],
+   "group": "Delinquency & public records",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 0.0,
+   "typical_label": "$0",
+   "share": 0.00191,
+   "high_impact": false
+  },
+  {
+   "key": "pub_rec",
+   "label": "Derogatory public records",
+   "card": "full",
+   "kind": "count",
+   "columns": [
+    "pub_rec"
+   ],
+   "group": "Delinquency & public records",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 0.0,
+   "typical_label": "0",
+   "share": 3e-05,
+   "high_impact": false
+  },
+  {
+   "key": "mths_since_last_record",
+   "label": "Months since last public record",
+   "card": "full",
+   "kind": "months",
+   "columns": [
+    "mths_since_last_record"
+   ],
+   "group": "Delinquency & public records",
+   "never": true,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": null,
+   "typical_label": "Never",
+   "share": 0.01543,
+   "high_impact": false
+  },
+  {
+   "key": "pub_rec_bankruptcies",
+   "label": "Bankruptcies",
+   "card": "full",
+   "kind": "count",
+   "columns": [
+    "pub_rec_bankruptcies"
+   ],
+   "group": "Delinquency & public records",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 0.0,
+   "typical_label": "0",
+   "share": 0.00078,
+   "high_impact": false
+  },
+  {
+   "key": "tax_liens",
+   "label": "Tax liens",
+   "card": "full",
+   "kind": "count",
+   "columns": [
+    "tax_liens"
+   ],
+   "group": "Delinquency & public records",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 0.0,
+   "typical_label": "0",
+   "share": 0.0,
+   "high_impact": false
+  },
+  {
+   "key": "revol_bal",
+   "label": "Revolving balance",
+   "card": "full",
+   "kind": "money",
+   "columns": [
+    "revol_bal"
+   ],
+   "group": "Balances & limits",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 12637.0,
+   "typical_label": "$12,637",
+   "share": 0.01117,
+   "high_impact": false
+  },
+  {
+   "key": "tot_cur_bal",
+   "label": "Total balance, all accounts",
+   "card": "full",
+   "kind": "money",
+   "columns": [
+    "tot_cur_bal"
+   ],
+   "group": "Balances & limits",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 80934.0,
+   "typical_label": "$80,934",
+   "share": 0.00404,
+   "high_impact": false
+  },
+  {
+   "key": "total_bal_ex_mort",
+   "label": "Total balance excluding mortgage",
+   "card": "full",
+   "kind": "money",
+   "columns": [
+    "total_bal_ex_mort"
+   ],
+   "group": "Balances & limits",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 33476.0,
+   "typical_label": "$33,476",
+   "share": 0.00311,
+   "high_impact": false
+  },
+  {
+   "key": "avg_cur_bal",
+   "label": "Average balance per account",
+   "card": "full",
+   "kind": "money",
+   "columns": [
+    "avg_cur_bal"
+   ],
+   "group": "Balances & limits",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 7784.0,
+   "typical_label": "$7,784",
+   "share": 0.01444,
+   "high_impact": false
+  },
+  {
+   "key": "tot_hi_cred_lim",
+   "label": "Total credit limit",
+   "card": "full",
+   "kind": "money",
+   "columns": [
+    "tot_hi_cred_lim"
+   ],
+   "group": "Balances & limits",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 108754.5,
+   "typical_label": "$108,754.5",
+   "share": 0.0089,
+   "high_impact": false
+  },
+  {
+   "key": "total_rev_hi_lim",
+   "label": "Revolving credit limit",
+   "card": "full",
+   "kind": "money",
+   "columns": [
+    "total_rev_hi_lim"
+   ],
+   "group": "Balances & limits",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 23000.0,
+   "typical_label": "$23,000",
+   "share": 0.00608,
+   "high_impact": false
+  },
+  {
+   "key": "total_bc_limit",
+   "label": "Bankcard credit limit",
+   "card": "full",
+   "kind": "money",
+   "columns": [
+    "total_bc_limit"
+   ],
+   "group": "Balances & limits",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 14700.0,
+   "typical_label": "$14,700",
+   "share": 0.01065,
+   "high_impact": false
+  },
+  {
+   "key": "bc_open_to_buy",
+   "label": "Unused bankcard credit",
+   "card": "full",
+   "kind": "money",
+   "columns": [
+    "bc_open_to_buy"
+   ],
+   "group": "Balances & limits",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 3527.0,
+   "typical_label": "$3,527",
+   "share": 0.00765,
+   "high_impact": false
+  },
+  {
+   "key": "bc_util",
+   "label": "Bankcard utilization",
+   "card": "full",
+   "kind": "percent",
+   "columns": [
+    "bc_util"
+   ],
+   "group": "Balances & limits",
+   "never": false,
+   "step": 0.01,
+   "min": 0,
+   "max": 150,
+   "typical": 72.3,
+   "typical_label": "72.3%",
+   "share": 0.01092,
+   "high_impact": false
+  },
+  {
+   "key": "open_acc",
+   "label": "Open credit lines",
+   "card": "full",
+   "kind": "count",
+   "columns": [
+    "open_acc"
+   ],
+   "group": "Accounts & account ages",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 10.0,
+   "typical_label": "10",
+   "share": 0.01597,
+   "high_impact": false
+  },
+  {
+   "key": "total_acc",
+   "label": "Total credit lines (ever)",
+   "card": "full",
+   "kind": "count",
+   "columns": [
+    "total_acc"
+   ],
+   "group": "Accounts & account ages",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 23.0,
+   "typical_label": "23",
+   "share": 0.00442,
+   "high_impact": false
+  },
+  {
+   "key": "num_sats",
+   "label": "Accounts in good standing",
+   "card": "full",
+   "kind": "count",
+   "columns": [
+    "num_sats"
+   ],
+   "group": "Accounts & account ages",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 10.0,
+   "typical_label": "10",
+   "share": 0.00255,
+   "high_impact": false
+  },
+  {
+   "key": "num_rev_accts",
+   "label": "Revolving accounts (ever)",
+   "card": "full",
+   "kind": "count",
+   "columns": [
+    "num_rev_accts"
+   ],
+   "group": "Accounts & account ages",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 14.0,
+   "typical_label": "14",
+   "share": 0.0025,
+   "high_impact": false
+  },
+  {
+   "key": "num_op_rev_tl",
+   "label": "Open revolving accounts",
+   "card": "full",
+   "kind": "count",
+   "columns": [
+    "num_op_rev_tl"
+   ],
+   "group": "Accounts & account ages",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 7.0,
+   "typical_label": "7",
+   "share": 0.00311,
+   "high_impact": false
+  },
+  {
+   "key": "num_rev_tl_bal_gt_0",
+   "label": "Revolving accounts with a balance",
+   "card": "full",
+   "kind": "count",
+   "columns": [
+    "num_rev_tl_bal_gt_0"
+   ],
+   "group": "Accounts & account ages",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 5.0,
+   "typical_label": "5",
+   "share": 0.00755,
+   "high_impact": false
+  },
+  {
+   "key": "num_bc_tl",
+   "label": "Bankcard accounts (ever)",
+   "card": "full",
+   "kind": "count",
+   "columns": [
+    "num_bc_tl"
+   ],
+   "group": "Accounts & account ages",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 8.0,
+   "typical_label": "8",
+   "share": 0.0156,
+   "high_impact": false
+  },
+  {
+   "key": "num_bc_sats",
+   "label": "Bankcards in good standing",
+   "card": "full",
+   "kind": "count",
+   "columns": [
+    "num_bc_sats"
+   ],
+   "group": "Accounts & account ages",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 4.0,
+   "typical_label": "4",
+   "share": 0.00388,
+   "high_impact": false
+  },
+  {
+   "key": "num_actv_bc_tl",
+   "label": "Active bankcards",
+   "card": "full",
+   "kind": "count",
+   "columns": [
+    "num_actv_bc_tl"
+   ],
+   "group": "Accounts & account ages",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 3.0,
+   "typical_label": "3",
+   "share": 0.00463,
+   "high_impact": false
+  },
+  {
+   "key": "num_il_tl",
+   "label": "Installment accounts (ever)",
+   "card": "full",
+   "kind": "count",
+   "columns": [
+    "num_il_tl"
+   ],
+   "group": "Accounts & account ages",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 6.0,
+   "typical_label": "6",
+   "share": 0.00402,
+   "high_impact": false
+  },
+  {
+   "key": "mort_acc",
+   "label": "Mortgage accounts",
+   "card": "full",
+   "kind": "count",
+   "columns": [
+    "mort_acc"
+   ],
+   "group": "Accounts & account ages",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 1.0,
+   "typical_label": "1",
+   "share": 0.00215,
+   "high_impact": false
+  },
+  {
+   "key": "mo_sin_rcnt_tl",
+   "label": "Months since newest account",
+   "card": "full",
+   "kind": "months",
+   "columns": [
+    "mo_sin_rcnt_tl"
+   ],
+   "group": "Accounts & account ages",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 6.0,
+   "typical_label": "6 months",
+   "share": 0.01504,
+   "high_impact": false
+  },
+  {
+   "key": "mo_sin_old_rev_tl_op",
+   "label": "Age of oldest revolving account",
+   "card": "full",
+   "kind": "months",
+   "columns": [
+    "mo_sin_old_rev_tl_op"
+   ],
+   "help": "In months.",
+   "group": "Accounts & account ages",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 161.0,
+   "typical_label": "161 months",
+   "share": 0.00859,
+   "high_impact": false
+  },
+  {
+   "key": "mo_sin_old_il_acct",
+   "label": "Age of oldest installment account",
+   "card": "full",
+   "kind": "months",
+   "columns": [
+    "mo_sin_old_il_acct"
+   ],
+   "help": "In months.",
+   "group": "Accounts & account ages",
+   "never": false,
+   "step": 1,
+   "min": 0,
+   "max": null,
+   "typical": 128.0,
+   "typical_label": "128 months",
+   "share": 0.00813,
+   "high_impact": false
+  },
+  {
+   "key": "initial_list_status",
+   "label": "Initial listing",
+   "card": "full",
+   "kind": "select",
+   "columns": [
+    "initial_list_status"
+   ],
+   "group": "Listing details",
+   "options": [
+    [
+     "f",
+     "Fractional (sold as notes)"
+    ],
+    [
+     "w",
+     "Whole loan"
+    ]
+   ],
+   "never": false,
+   "step": null,
+   "min": 0,
+   "max": null,
+   "typical": "f",
+   "typical_label": "Fractional (sold as notes)",
+   "share": 0.00766,
+   "high_impact": false
+  }
+ ],
+ "derived": {
+  "installment": [
+   "loan_amnt",
+   "int_rate",
+   "term_months"
+  ],
+  "installment_to_income": [
+   "loan_amnt",
+   "int_rate",
+   "term_months",
+   "annual_inc"
+  ],
+  "loan_to_income": [
+   "loan_amnt",
+   "annual_inc"
+  ]
+ },
+ "constants": {
+  "application_type": "INDIVIDUAL"
+ },
+ "not_provided": "__na__",
+ "states": {
+  "AL": "Alabama",
+  "AK": "Alaska",
+  "AZ": "Arizona",
+  "AR": "Arkansas",
+  "CA": "California",
+  "CO": "Colorado",
+  "CT": "Connecticut",
+  "DE": "Delaware",
+  "DC": "District of Columbia",
+  "FL": "Florida",
+  "GA": "Georgia",
+  "HI": "Hawaii",
+  "ID": "Idaho",
+  "IL": "Illinois",
+  "IN": "Indiana",
+  "IA": "Iowa",
+  "KS": "Kansas",
+  "KY": "Kentucky",
+  "LA": "Louisiana",
+  "ME": "Maine",
+  "MD": "Maryland",
+  "MA": "Massachusetts",
+  "MI": "Michigan",
+  "MN": "Minnesota",
+  "MS": "Mississippi",
+  "MO": "Missouri",
+  "MT": "Montana",
+  "NE": "Nebraska",
+  "NV": "Nevada",
+  "NH": "New Hampshire",
+  "NJ": "New Jersey",
+  "NM": "New Mexico",
+  "NY": "New York",
+  "NC": "North Carolina",
+  "ND": "North Dakota",
+  "OH": "Ohio",
+  "OK": "Oklahoma",
+  "OR": "Oregon",
+  "PA": "Pennsylvania",
+  "RI": "Rhode Island",
+  "SC": "South Carolina",
+  "SD": "South Dakota",
+  "TN": "Tennessee",
+  "TX": "Texas",
+  "UT": "Utah",
+  "VT": "Vermont",
+  "VA": "Virginia",
+  "WA": "Washington",
+  "WV": "West Virginia",
+  "WI": "Wisconsin",
+  "WY": "Wyoming"
+ },
+ "rate_by_subgrade": {
+  "A1": 6.03,
+  "A2": 6.62,
+  "A3": 7.62,
+  "A4": 7.9,
+  "A5": 8.9,
+  "B1": 9.99,
+  "B2": 11.14,
+  "B3": 12.12,
+  "B4": 13.11,
+  "B5": 13.67,
+  "C1": 14.33,
+  "C2": 15.1,
+  "C3": 15.61,
+  "C4": 16.2,
+  "C5": 17.1,
+  "D1": 17.76,
+  "D2": 18.49,
+  "D3": 18.75,
+  "D4": 19.22,
+  "D5": 19.97,
+  "E1": 20.5,
+  "E2": 21.15,
+  "E3": 21.6,
+  "E4": 22.2,
+  "E5": 22.7,
+  "F1": 23.5,
+  "F2": 24.08,
+  "F3": 24.5,
+  "F4": 24.89,
+  "F5": 25.28,
+  "G1": 24.7,
+  "G2": 25.83,
+  "G3": 25.89,
+  "G4": 25.99,
+  "G5": 26.06
+ },
+ "factors": {
+  "loan_amnt": {
+   "label": "Loan amount",
+   "columns": [
+    "loan_amnt"
+   ],
+   "display": "loan_amnt",
+   "kind": "money"
+  },
+  "term_months": {
+   "label": "Term",
+   "columns": [
+    "term_months"
+   ],
+   "display": "term_months",
+   "kind": "select",
+   "options": {
+    "36": "36 months",
+    "60": "60 months"
+   }
+  },
+  "sub_grade": {
+   "label": "LendingClub sub-grade",
+   "columns": [
+    "sub_grade",
+    "grade"
+   ],
+   "display": "sub_grade",
+   "kind": "text"
+  },
+  "int_rate": {
+   "label": "Interest rate",
+   "columns": [
+    "int_rate"
+   ],
+   "display": "int_rate",
+   "kind": "percent"
+  },
+  "purpose": {
+   "label": "Loan purpose",
+   "columns": [
+    "purpose"
+   ],
+   "display": "purpose",
+   "kind": "select",
+   "options": {
+    "debt_consolidation": "Debt consolidation",
+    "credit_card": "Credit card refinancing",
+    "home_improvement": "Home improvement",
+    "major_purchase": "Major purchase",
+    "small_business": "Small business",
+    "car": "Car",
+    "medical": "Medical",
+    "moving": "Moving",
+    "house": "Home purchase",
+    "vacation": "Vacation",
+    "wedding": "Wedding",
+    "renewable_energy": "Renewable energy",
+    "other": "Other"
+   }
+  },
+  "annual_inc": {
+   "label": "Annual income",
+   "columns": [
+    "annual_inc"
+   ],
+   "display": "annual_inc",
+   "kind": "money"
+  },
+  "dti": {
+   "label": "Debt-to-income ratio",
+   "columns": [
+    "dti"
+   ],
+   "display": "dti",
+   "kind": "percent"
+  },
+  "fico": {
+   "label": "FICO score",
+   "columns": [
+    "fico_range_low",
+    "fico_range_high",
+    "fico_avg"
+   ],
+   "display": "fico_avg",
+   "kind": "fico"
+  },
+  "emp_length_yrs": {
+   "label": "Years employed",
+   "columns": [
+    "emp_length_yrs"
+   ],
+   "display": "emp_length_yrs",
+   "kind": "select",
+   "options": {
+    "0": "Less than 1 year",
+    "1": "1 year",
+    "2": "2 years",
+    "3": "3 years",
+    "4": "4 years",
+    "5": "5 years",
+    "6": "6 years",
+    "7": "7 years",
+    "8": "8 years",
+    "9": "9 years",
+    "10": "10+ years",
+    "__na__": "Not provided"
+   }
+  },
+  "home_ownership": {
+   "label": "Home ownership",
+   "columns": [
+    "home_ownership"
+   ],
+   "display": "home_ownership",
+   "kind": "select",
+   "options": {
+    "MORTGAGE": "Mortgage",
+    "RENT": "Rent",
+    "OWN": "Own outright",
+    "OTHER": "Other"
+   }
+  },
+  "verification_status": {
+   "label": "Income verification",
+   "columns": [
+    "verification_status"
+   ],
+   "display": "verification_status",
+   "kind": "select",
+   "options": {
+    "Not Verified": "Not verified",
+    "Source Verified": "Income source verified",
+    "Verified": "Income verified"
+   }
+  },
+  "addr_state": {
+   "label": "State",
+   "columns": [
+    "addr_state"
+   ],
+   "display": "addr_state",
+   "kind": "select",
+   "options": {
+    "AL": "Alabama",
+    "AK": "Alaska",
+    "AZ": "Arizona",
+    "AR": "Arkansas",
+    "CA": "California",
+    "CO": "Colorado",
+    "CT": "Connecticut",
+    "DE": "Delaware",
+    "DC": "District of Columbia",
+    "FL": "Florida",
+    "GA": "Georgia",
+    "HI": "Hawaii",
+    "ID": "Idaho",
+    "IL": "Illinois",
+    "IN": "Indiana",
+    "IA": "Iowa",
+    "KS": "Kansas",
+    "KY": "Kentucky",
+    "LA": "Louisiana",
+    "ME": "Maine",
+    "MD": "Maryland",
+    "MA": "Massachusetts",
+    "MI": "Michigan",
+    "MN": "Minnesota",
+    "MS": "Mississippi",
+    "MO": "Missouri",
+    "MT": "Montana",
+    "NE": "Nebraska",
+    "NV": "Nevada",
+    "NH": "New Hampshire",
+    "NJ": "New Jersey",
+    "NM": "New Mexico",
+    "NY": "New York",
+    "NC": "North Carolina",
+    "ND": "North Dakota",
+    "OH": "Ohio",
+    "OK": "Oklahoma",
+    "OR": "Oregon",
+    "PA": "Pennsylvania",
+    "RI": "Rhode Island",
+    "SC": "South Carolina",
+    "SD": "South Dakota",
+    "TN": "Tennessee",
+    "TX": "Texas",
+    "UT": "Utah",
+    "VT": "Vermont",
+    "VA": "Virginia",
+    "WA": "Washington",
+    "WV": "West Virginia",
+    "WI": "Wisconsin",
+    "WY": "Wyoming"
+   }
+  },
+  "acc_open_past_24mths": {
+   "label": "Accounts opened, last 24 months",
+   "columns": [
+    "acc_open_past_24mths"
+   ],
+   "display": "acc_open_past_24mths",
+   "kind": "count"
+  },
+  "num_tl_op_past_12m": {
+   "label": "Accounts opened, last 12 months",
+   "columns": [
+    "num_tl_op_past_12m"
+   ],
+   "display": "num_tl_op_past_12m",
+   "kind": "count"
+  },
+  "inq_last_6mths": {
+   "label": "Credit inquiries, last 6 months",
+   "columns": [
+    "inq_last_6mths"
+   ],
+   "display": "inq_last_6mths",
+   "kind": "count"
+  },
+  "mths_since_recent_inq": {
+   "label": "Months since latest inquiry",
+   "columns": [
+    "mths_since_recent_inq"
+   ],
+   "display": "mths_since_recent_inq",
+   "kind": "months"
+  },
+  "pct_tl_nvr_dlq": {
+   "label": "Accounts never late",
+   "columns": [
+    "pct_tl_nvr_dlq"
+   ],
+   "display": "pct_tl_nvr_dlq",
+   "kind": "percent"
+  },
+  "percent_bc_gt_75": {
+   "label": "Bankcards over 75% of limit",
+   "columns": [
+    "percent_bc_gt_75"
+   ],
+   "display": "percent_bc_gt_75",
+   "kind": "percent"
+  },
+  "revol_util": {
+   "label": "Revolving utilization",
+   "columns": [
+    "revol_util"
+   ],
+   "display": "revol_util",
+   "kind": "percent"
+  },
+  "num_actv_rev_tl": {
+   "label": "Active revolving accounts",
+   "columns": [
+    "num_actv_rev_tl"
+   ],
+   "display": "num_actv_rev_tl",
+   "kind": "count"
+  },
+  "total_il_high_credit_limit": {
+   "label": "Installment credit limit",
+   "columns": [
+    "total_il_high_credit_limit"
+   ],
+   "display": "total_il_high_credit_limit",
+   "kind": "money"
+  },
+  "mths_since_recent_bc": {
+   "label": "Months since newest bankcard",
+   "columns": [
+    "mths_since_recent_bc"
+   ],
+   "display": "mths_since_recent_bc",
+   "kind": "months"
+  },
+  "mo_sin_rcnt_rev_tl_op": {
+   "label": "Months since newest revolving account",
+   "columns": [
+    "mo_sin_rcnt_rev_tl_op"
+   ],
+   "display": "mo_sin_rcnt_rev_tl_op",
+   "kind": "months"
+  },
+  "delinq_2yrs": {
+   "label": "Delinquencies, last 2 years",
+   "columns": [
+    "delinq_2yrs"
+   ],
+   "display": "delinq_2yrs",
+   "kind": "count"
+  },
+  "mths_since_last_delinq": {
+   "label": "Months since last delinquency",
+   "columns": [
+    "mths_since_last_delinq"
+   ],
+   "display": "mths_since_last_delinq",
+   "kind": "months"
+  },
+  "num_tl_30dpd": {
+   "label": "Accounts 30 days late now",
+   "columns": [
+    "num_tl_30dpd"
+   ],
+   "display": "num_tl_30dpd",
+   "kind": "count"
+  },
+  "num_tl_90g_dpd_24m": {
+   "label": "Accounts 90+ days late, last 24 months",
+   "columns": [
+    "num_tl_90g_dpd_24m"
+   ],
+   "display": "num_tl_90g_dpd_24m",
+   "kind": "count"
+  },
+  "num_tl_120dpd_2m": {
+   "label": "Accounts 120+ days late, last 2 months",
+   "columns": [
+    "num_tl_120dpd_2m"
+   ],
+   "display": "num_tl_120dpd_2m",
+   "kind": "count"
+  },
+  "num_accts_ever_120_pd": {
+   "label": "Accounts ever 120+ days late",
+   "columns": [
+    "num_accts_ever_120_pd"
+   ],
+   "display": "num_accts_ever_120_pd",
+   "kind": "count"
+  },
+  "mths_since_last_major_derog": {
+   "label": "Months since last 90+ day rating",
+   "columns": [
+    "mths_since_last_major_derog"
+   ],
+   "display": "mths_since_last_major_derog",
+   "kind": "months"
+  },
+  "mths_since_recent_bc_dlq": {
+   "label": "Months since last bankcard delinquency",
+   "columns": [
+    "mths_since_recent_bc_dlq"
+   ],
+   "display": "mths_since_recent_bc_dlq",
+   "kind": "months"
+  },
+  "mths_since_recent_revol_delinq": {
+   "label": "Months since last revolving delinquency",
+   "columns": [
+    "mths_since_recent_revol_delinq"
+   ],
+   "display": "mths_since_recent_revol_delinq",
+   "kind": "months"
+  },
+  "acc_now_delinq": {
+   "label": "Accounts delinquent now",
+   "columns": [
+    "acc_now_delinq"
+   ],
+   "display": "acc_now_delinq",
+   "kind": "count"
+  },
+  "delinq_amnt": {
+   "label": "Past-due amount owed",
+   "columns": [
+    "delinq_amnt"
+   ],
+   "display": "delinq_amnt",
+   "kind": "money"
+  },
+  "chargeoff_within_12_mths": {
+   "label": "Charge-offs, last 12 months",
+   "columns": [
+    "chargeoff_within_12_mths"
+   ],
+   "display": "chargeoff_within_12_mths",
+   "kind": "count"
+  },
+  "collections_12_mths_ex_med": {
+   "label": "Collections, last 12 months (non-medical)",
+   "columns": [
+    "collections_12_mths_ex_med"
+   ],
+   "display": "collections_12_mths_ex_med",
+   "kind": "count"
+  },
+  "tot_coll_amt": {
+   "label": "Total collections owed",
+   "columns": [
+    "tot_coll_amt"
+   ],
+   "display": "tot_coll_amt",
+   "kind": "money"
+  },
+  "pub_rec": {
+   "label": "Derogatory public records",
+   "columns": [
+    "pub_rec"
+   ],
+   "display": "pub_rec",
+   "kind": "count"
+  },
+  "mths_since_last_record": {
+   "label": "Months since last public record",
+   "columns": [
+    "mths_since_last_record"
+   ],
+   "display": "mths_since_last_record",
+   "kind": "months"
+  },
+  "pub_rec_bankruptcies": {
+   "label": "Bankruptcies",
+   "columns": [
+    "pub_rec_bankruptcies"
+   ],
+   "display": "pub_rec_bankruptcies",
+   "kind": "count"
+  },
+  "tax_liens": {
+   "label": "Tax liens",
+   "columns": [
+    "tax_liens"
+   ],
+   "display": "tax_liens",
+   "kind": "count"
+  },
+  "revol_bal": {
+   "label": "Revolving balance",
+   "columns": [
+    "revol_bal"
+   ],
+   "display": "revol_bal",
+   "kind": "money"
+  },
+  "tot_cur_bal": {
+   "label": "Total balance, all accounts",
+   "columns": [
+    "tot_cur_bal"
+   ],
+   "display": "tot_cur_bal",
+   "kind": "money"
+  },
+  "total_bal_ex_mort": {
+   "label": "Total balance excluding mortgage",
+   "columns": [
+    "total_bal_ex_mort"
+   ],
+   "display": "total_bal_ex_mort",
+   "kind": "money"
+  },
+  "avg_cur_bal": {
+   "label": "Average balance per account",
+   "columns": [
+    "avg_cur_bal"
+   ],
+   "display": "avg_cur_bal",
+   "kind": "money"
+  },
+  "tot_hi_cred_lim": {
+   "label": "Total credit limit",
+   "columns": [
+    "tot_hi_cred_lim"
+   ],
+   "display": "tot_hi_cred_lim",
+   "kind": "money"
+  },
+  "total_rev_hi_lim": {
+   "label": "Revolving credit limit",
+   "columns": [
+    "total_rev_hi_lim"
+   ],
+   "display": "total_rev_hi_lim",
+   "kind": "money"
+  },
+  "total_bc_limit": {
+   "label": "Bankcard credit limit",
+   "columns": [
+    "total_bc_limit"
+   ],
+   "display": "total_bc_limit",
+   "kind": "money"
+  },
+  "bc_open_to_buy": {
+   "label": "Unused bankcard credit",
+   "columns": [
+    "bc_open_to_buy"
+   ],
+   "display": "bc_open_to_buy",
+   "kind": "money"
+  },
+  "bc_util": {
+   "label": "Bankcard utilization",
+   "columns": [
+    "bc_util"
+   ],
+   "display": "bc_util",
+   "kind": "percent"
+  },
+  "open_acc": {
+   "label": "Open credit lines",
+   "columns": [
+    "open_acc"
+   ],
+   "display": "open_acc",
+   "kind": "count"
+  },
+  "total_acc": {
+   "label": "Total credit lines (ever)",
+   "columns": [
+    "total_acc"
+   ],
+   "display": "total_acc",
+   "kind": "count"
+  },
+  "num_sats": {
+   "label": "Accounts in good standing",
+   "columns": [
+    "num_sats"
+   ],
+   "display": "num_sats",
+   "kind": "count"
+  },
+  "num_rev_accts": {
+   "label": "Revolving accounts (ever)",
+   "columns": [
+    "num_rev_accts"
+   ],
+   "display": "num_rev_accts",
+   "kind": "count"
+  },
+  "num_op_rev_tl": {
+   "label": "Open revolving accounts",
+   "columns": [
+    "num_op_rev_tl"
+   ],
+   "display": "num_op_rev_tl",
+   "kind": "count"
+  },
+  "num_rev_tl_bal_gt_0": {
+   "label": "Revolving accounts with a balance",
+   "columns": [
+    "num_rev_tl_bal_gt_0"
+   ],
+   "display": "num_rev_tl_bal_gt_0",
+   "kind": "count"
+  },
+  "num_bc_tl": {
+   "label": "Bankcard accounts (ever)",
+   "columns": [
+    "num_bc_tl"
+   ],
+   "display": "num_bc_tl",
+   "kind": "count"
+  },
+  "num_bc_sats": {
+   "label": "Bankcards in good standing",
+   "columns": [
+    "num_bc_sats"
+   ],
+   "display": "num_bc_sats",
+   "kind": "count"
+  },
+  "num_actv_bc_tl": {
+   "label": "Active bankcards",
+   "columns": [
+    "num_actv_bc_tl"
+   ],
+   "display": "num_actv_bc_tl",
+   "kind": "count"
+  },
+  "num_il_tl": {
+   "label": "Installment accounts (ever)",
+   "columns": [
+    "num_il_tl"
+   ],
+   "display": "num_il_tl",
+   "kind": "count"
+  },
+  "mort_acc": {
+   "label": "Mortgage accounts",
+   "columns": [
+    "mort_acc"
+   ],
+   "display": "mort_acc",
+   "kind": "count"
+  },
+  "mo_sin_rcnt_tl": {
+   "label": "Months since newest account",
+   "columns": [
+    "mo_sin_rcnt_tl"
+   ],
+   "display": "mo_sin_rcnt_tl",
+   "kind": "months"
+  },
+  "mo_sin_old_rev_tl_op": {
+   "label": "Age of oldest revolving account",
+   "columns": [
+    "mo_sin_old_rev_tl_op"
+   ],
+   "display": "mo_sin_old_rev_tl_op",
+   "kind": "months"
+  },
+  "mo_sin_old_il_acct": {
+   "label": "Age of oldest installment account",
+   "columns": [
+    "mo_sin_old_il_acct"
+   ],
+   "display": "mo_sin_old_il_acct",
+   "kind": "months"
+  },
+  "initial_list_status": {
+   "label": "Initial listing",
+   "columns": [
+    "initial_list_status"
+   ],
+   "display": "initial_list_status",
+   "kind": "select",
+   "options": {
+    "f": "Fractional (sold as notes)",
+    "w": "Whole loan"
+   }
+  },
+  "payment_burden": {
+   "label": "Monthly payment vs income",
+   "columns": [
+    "installment",
+    "installment_to_income"
+   ],
+   "display": "installment_to_income",
+   "kind": "ratio_pct",
+   "suffix": " of income"
+  },
+  "loan_to_income": {
+   "label": "Loan amount vs income",
+   "columns": [
+    "loan_to_income"
+   ],
+   "display": "loan_to_income",
+   "kind": "ratio_pct",
+   "suffix": " of annual income"
+  },
+  "credit_hist": {
+   "label": "Length of credit history",
+   "columns": [
+    "credit_hist_months"
+   ],
+   "display": "credit_hist_months",
+   "kind": "months_as_years"
+  },
+  "application_type": {
+   "label": "Application type",
+   "columns": [
+    "application_type"
+   ],
+   "display": "application_type",
+   "kind": "text"
+  }
+ },
+ "factor_of": {
+  "loan_amnt": "loan_amnt",
+  "term_months": "term_months",
+  "sub_grade": "sub_grade",
+  "grade": "sub_grade",
+  "int_rate": "int_rate",
+  "purpose": "purpose",
+  "annual_inc": "annual_inc",
+  "dti": "dti",
+  "fico_range_low": "fico",
+  "fico_range_high": "fico",
+  "fico_avg": "fico",
+  "emp_length_yrs": "emp_length_yrs",
+  "home_ownership": "home_ownership",
+  "verification_status": "verification_status",
+  "addr_state": "addr_state",
+  "acc_open_past_24mths": "acc_open_past_24mths",
+  "num_tl_op_past_12m": "num_tl_op_past_12m",
+  "inq_last_6mths": "inq_last_6mths",
+  "mths_since_recent_inq": "mths_since_recent_inq",
+  "pct_tl_nvr_dlq": "pct_tl_nvr_dlq",
+  "percent_bc_gt_75": "percent_bc_gt_75",
+  "revol_util": "revol_util",
+  "num_actv_rev_tl": "num_actv_rev_tl",
+  "total_il_high_credit_limit": "total_il_high_credit_limit",
+  "mths_since_recent_bc": "mths_since_recent_bc",
+  "mo_sin_rcnt_rev_tl_op": "mo_sin_rcnt_rev_tl_op",
+  "credit_hist_months": "credit_hist",
+  "delinq_2yrs": "delinq_2yrs",
+  "mths_since_last_delinq": "mths_since_last_delinq",
+  "num_tl_30dpd": "num_tl_30dpd",
+  "num_tl_90g_dpd_24m": "num_tl_90g_dpd_24m",
+  "num_tl_120dpd_2m": "num_tl_120dpd_2m",
+  "num_accts_ever_120_pd": "num_accts_ever_120_pd",
+  "mths_since_last_major_derog": "mths_since_last_major_derog",
+  "mths_since_recent_bc_dlq": "mths_since_recent_bc_dlq",
+  "mths_since_recent_revol_delinq": "mths_since_recent_revol_delinq",
+  "acc_now_delinq": "acc_now_delinq",
+  "delinq_amnt": "delinq_amnt",
+  "chargeoff_within_12_mths": "chargeoff_within_12_mths",
+  "collections_12_mths_ex_med": "collections_12_mths_ex_med",
+  "tot_coll_amt": "tot_coll_amt",
+  "pub_rec": "pub_rec",
+  "mths_since_last_record": "mths_since_last_record",
+  "pub_rec_bankruptcies": "pub_rec_bankruptcies",
+  "tax_liens": "tax_liens",
+  "revol_bal": "revol_bal",
+  "tot_cur_bal": "tot_cur_bal",
+  "total_bal_ex_mort": "total_bal_ex_mort",
+  "avg_cur_bal": "avg_cur_bal",
+  "tot_hi_cred_lim": "tot_hi_cred_lim",
+  "total_rev_hi_lim": "total_rev_hi_lim",
+  "total_bc_limit": "total_bc_limit",
+  "bc_open_to_buy": "bc_open_to_buy",
+  "bc_util": "bc_util",
+  "open_acc": "open_acc",
+  "total_acc": "total_acc",
+  "num_sats": "num_sats",
+  "num_rev_accts": "num_rev_accts",
+  "num_op_rev_tl": "num_op_rev_tl",
+  "num_rev_tl_bal_gt_0": "num_rev_tl_bal_gt_0",
+  "num_bc_tl": "num_bc_tl",
+  "num_bc_sats": "num_bc_sats",
+  "num_actv_bc_tl": "num_actv_bc_tl",
+  "num_il_tl": "num_il_tl",
+  "mort_acc": "mort_acc",
+  "mo_sin_rcnt_tl": "mo_sin_rcnt_tl",
+  "mo_sin_old_rev_tl_op": "mo_sin_old_rev_tl_op",
+  "mo_sin_old_il_acct": "mo_sin_old_il_acct",
+  "initial_list_status": "initial_list_status",
+  "installment": "payment_burden",
+  "installment_to_income": "payment_burden",
+  "loan_to_income": "loan_to_income",
+  "application_type": "application_type"
+ },
+ "book": {
+  "loans": 200268,
+  "default_rate": 0.04638,
+  "decile_cuts": [
+   0.16925933510065078,
+   0.23336593806743625,
+   0.28912803530693054,
+   0.34433770775794986,
+   0.3998478800058365,
+   0.45564886331558224,
+   0.5128560245037079,
+   0.5762670993804931,
+   0.6516933917999268
+  ],
+  "decile_default_rate": [
+   0.00849,
+   0.01253,
+   0.02042,
+   0.02791,
+   0.0348,
+   0.0374,
+   0.04979,
+   0.05972,
+   0.08399,
+   0.12878
+  ],
+  "decile_loans": [
+   20027,
+   20027,
+   20027,
+   20026,
+   20027,
+   20027,
+   20026,
+   20027,
+   20027,
+   20027
+  ],
+  "percentiles": [
+   0.027416760101914406,
+   0.07804150447249412,
+   0.09462795063853265,
+   0.10782397277653218,
+   0.11894307851791382,
+   0.12873131409287453,
+   0.13804422557353974,
+   0.1465398868918419,
+   0.15428729474544525,
+   0.1618477600812912,
+   0.16925933510065078,
+   0.17633588910102843,
+   0.1833634340763092,
+   0.18997135296463966,
+   0.19644503593444826,
+   0.2028861992061138,
+   0.20898838460445404,
+   0.2153567337989807,
+   0.22140247732400894,
+   0.2273656514286995,
+   0.23336593806743625,
+   0.23899552196264268,
+   0.2447873893380165,
+   0.25047328531742097,
+   0.25605793833732604,
+   0.26169412583112717,
+   0.2671993213891983,
+   0.2726474153995514,
+   0.2782515335083008,
+   0.2837944713234901,
+   0.28912803530693054,
+   0.29461244463920594,
+   0.30033929347991944,
+   0.3059512394666672,
+   0.31146514356136323,
+   0.31709738373756413,
+   0.32260114669799805,
+   0.32813509762287135,
+   0.3335348320007324,
+   0.33891386896371845,
+   0.34433770775794986,
+   0.3498077496886253,
+   0.3552959996461868,
+   0.3610270041227341,
+   0.36657368421554565,
+   0.3722027540206909,
+   0.3775811898708344,
+   0.3831103092432022,
+   0.38891755104064946,
+   0.39434339612722397,
+   0.3998478800058365,
+   0.40542342394590375,
+   0.4109988462924957,
+   0.4163867694139481,
+   0.4217810195684433,
+   0.427324940264225,
+   0.43293771147727966,
+   0.4387262839078904,
+   0.44425953328609463,
+   0.4499771198630333,
+   0.45564886331558224,
+   0.46122344493865963,
+   0.46671631693840027,
+   0.4723304283618927,
+   0.47787941217422486,
+   0.48395482897758485,
+   0.4899855661392212,
+   0.49573678791522985,
+   0.5013522291183472,
+   0.5070480102300644,
+   0.5128560245037079,
+   0.5192598575353623,
+   0.5251982736587524,
+   0.5314328563213349,
+   0.5375580537319183,
+   0.5436973720788956,
+   0.5499500989913941,
+   0.556523568034172,
+   0.5630413830280304,
+   0.5695812696218491,
+   0.5762670993804931,
+   0.5828891849517823,
+   0.5898639750480652,
+   0.5967675614356995,
+   0.603804395198822,
+   0.6112853169441222,
+   0.6187587666511536,
+   0.6265655213594437,
+   0.6347287845611572,
+   0.6430028808116913,
+   0.6516933917999268,
+   0.6604844319820404,
+   0.669858136177063,
+   0.6801218664646148,
+   0.6910626292228699,
+   0.7029079377651215,
+   0.7159984278678894,
+   0.7320707947015762,
+   0.7510875046253205,
+   0.7780588626861572,
+   0.911251425743103
+  ],
+  "top20_default_share": 0.4587,
+  "flag": {
+   "cutoff": 0.5,
+   "share_flagged": 0.3222,
+   "default_rate_flagged": 0.088,
+   "default_rate_not_flagged": 0.0266
+  }
+ },
+ "examples": [
+  {
+   "label": "Lower-risk loan \u00b7 A4 \u00b7 $12,000 \u00b7 Credit card refinancing",
+   "loan_id": 12335001,
+   "issued": "Feb 2014",
+   "decile": 2,
+   "defaulted": false,
+   "score": 0.1807,
+   "values": {
+    "loan_amnt": 12000.0,
+    "term_months": 36.0,
+    "emp_length_yrs": 0.0,
+    "home_ownership": "MORTGAGE",
+    "annual_inc": 65000.0,
+    "verification_status": "Not Verified",
+    "purpose": "credit_card",
+    "addr_state": "VA",
+    "dti": 6.96,
+    "delinq_2yrs": 0.0,
+    "inq_last_6mths": 1.0,
+    "mths_since_last_delinq": null,
+    "mths_since_last_record": null,
+    "open_acc": 11.0,
+    "pub_rec": 0.0,
+    "revol_bal": 10631.0,
+    "revol_util": 35.3,
+    "total_acc": 13.0,
+    "initial_list_status": "f",
+    "collections_12_mths_ex_med": 0.0,
+    "application_type": "INDIVIDUAL",
+    "acc_now_delinq": 0.0,
+    "chargeoff_within_12_mths": 0.0,
+    "delinq_amnt": 0.0,
+    "pub_rec_bankruptcies": 0.0,
+    "tax_liens": 0.0,
+    "credit_hist_months": 67.0,
+    "loan_to_income": 0.18461539,
+    "mths_since_last_major_derog": null,
+    "tot_coll_amt": 0.0,
+    "tot_cur_bal": 276413.0,
+    "total_rev_hi_lim": 30100.0,
+    "acc_open_past_24mths": 3.0,
+    "avg_cur_bal": 25128.0,
+    "bc_open_to_buy": 5855.0,
+    "bc_util": 35.7,
+    "mo_sin_old_il_acct": 16.0,
+    "mo_sin_old_rev_tl_op": 67.0,
+    "mo_sin_rcnt_rev_tl_op": 18.0,
+    "mo_sin_rcnt_tl": 3.0,
+    "mort_acc": 1.0,
+    "mths_since_recent_bc": 18.0,
+    "mths_since_recent_bc_dlq": null,
+    "mths_since_recent_inq": 6.0,
+    "mths_since_recent_revol_delinq": null,
+    "num_accts_ever_120_pd": 0.0,
+    "num_actv_bc_tl": 4.0,
+    "num_actv_rev_tl": 7.0,
+    "num_bc_sats": 4.0,
+    "num_bc_tl": 4.0,
+    "num_il_tl": 1.0,
+    "num_op_rev_tl": 9.0,
+    "num_rev_accts": 11.0,
+    "num_rev_tl_bal_gt_0": 7.0,
+    "num_sats": 11.0,
+    "num_tl_120dpd_2m": 0.0,
+    "num_tl_30dpd": 0.0,
+    "num_tl_90g_dpd_24m": 0.0,
+    "num_tl_op_past_12m": 1.0,
+    "pct_tl_nvr_dlq": 100.0,
+    "percent_bc_gt_75": 0.0,
+    "tot_hi_cred_lim": 298632.0,
+    "total_bal_ex_mort": 14717.0,
+    "total_bc_limit": 9100.0,
+    "total_il_high_credit_limit": 5000.0,
+    "fico_range_low": 710.0,
+    "fico_range_high": 714.0,
+    "fico_avg": 712.0,
+    "grade": "A",
+    "sub_grade": "A4",
+    "int_rate": 7.9,
+    "installment": 375.49,
+    "installment_to_income": 0.06932123
+   }
+  },
+  {
+   "label": "Mid-book loan \u00b7 C5 \u00b7 $4,300 \u00b7 Debt consolidation",
+   "loan_id": 27180043,
+   "issued": "Sep 2014",
+   "decile": 5,
+   "defaulted": false,
+   "score": 0.3788,
+   "values": {
+    "loan_amnt": 4300.0,
+    "term_months": 36.0,
+    "emp_length_yrs": 10.0,
+    "home_ownership": "MORTGAGE",
+    "annual_inc": 56000.0,
+    "verification_status": "Source Verified",
+    "purpose": "debt_consolidation",
+    "addr_state": "CA",
+    "dti": 19.67,
+    "delinq_2yrs": 0.0,
+    "inq_last_6mths": 0.0,
+    "mths_since_last_delinq": 68.0,
+    "mths_since_last_record": 65.0,
+    "open_acc": 11.0,
+    "pub_rec": 1.0,
+    "revol_bal": 7076.0,
+    "revol_util": 55.7,
+    "total_acc": 20.0,
+    "initial_list_status": "f",
+    "collections_12_mths_ex_med": 0.0,
+    "application_type": "INDIVIDUAL",
+    "acc_now_delinq": 0.0,
+    "chargeoff_within_12_mths": 0.0,
+    "delinq_amnt": 0.0,
+    "pub_rec_bankruptcies": 1.0,
+    "tax_liens": 0.0,
+    "credit_hist_months": 206.0,
+    "loan_to_income": 0.07678571,
+    "mths_since_last_major_derog": 68.0,
+    "tot_coll_amt": 100.0,
+    "tot_cur_bal": 364225.0,
+    "total_rev_hi_lim": 12700.0,
+    "acc_open_past_24mths": 5.0,
+    "avg_cur_bal": 33111.0,
+    "bc_open_to_buy": 2470.0,
+    "bc_util": 72.9,
+    "mo_sin_old_il_acct": 93.0,
+    "mo_sin_old_rev_tl_op": 206.0,
+    "mo_sin_rcnt_rev_tl_op": 10.0,
+    "mo_sin_rcnt_tl": 5.0,
+    "mort_acc": 2.0,
+    "mths_since_recent_bc": 10.0,
+    "mths_since_recent_bc_dlq": null,
+    "mths_since_recent_inq": 10.0,
+    "mths_since_recent_revol_delinq": 68.0,
+    "num_accts_ever_120_pd": 1.0,
+    "num_actv_bc_tl": 5.0,
+    "num_actv_rev_tl": 7.0,
+    "num_bc_sats": 5.0,
+    "num_bc_tl": 6.0,
+    "num_il_tl": 4.0,
+    "num_op_rev_tl": 8.0,
+    "num_rev_accts": 14.0,
+    "num_rev_tl_bal_gt_0": 7.0,
+    "num_sats": 11.0,
+    "num_tl_120dpd_2m": 0.0,
+    "num_tl_30dpd": 0.0,
+    "num_tl_90g_dpd_24m": 0.0,
+    "num_tl_op_past_12m": 2.0,
+    "pct_tl_nvr_dlq": 92.9,
+    "percent_bc_gt_75": 60.0,
+    "tot_hi_cred_lim": 383272.0,
+    "total_bal_ex_mort": 19370.0,
+    "total_bc_limit": 9100.0,
+    "total_il_high_credit_limit": 18075.0,
+    "fico_range_low": 670.0,
+    "fico_range_high": 674.0,
+    "fico_avg": 672.0,
+    "grade": "C",
+    "sub_grade": "C5",
+    "int_rate": 14.99,
+    "installment": 149.04,
+    "installment_to_income": 0.031937145
+   }
+  },
+  {
+   "label": "Higher-risk loan \u00b7 E2 \u00b7 $18,825 \u00b7 Other",
+   "loan_id": 24955966,
+   "issued": "Aug 2014",
+   "decile": 10,
+   "defaulted": false,
+   "score": 0.6647,
+   "values": {
+    "loan_amnt": 18825.0,
+    "term_months": 60.0,
+    "emp_length_yrs": null,
+    "home_ownership": "OWN",
+    "annual_inc": 44895.88,
+    "verification_status": "Not Verified",
+    "purpose": "other",
+    "addr_state": "CA",
+    "dti": 23.27,
+    "delinq_2yrs": 0.0,
+    "inq_last_6mths": 0.0,
+    "mths_since_last_delinq": 25.0,
+    "mths_since_last_record": null,
+    "open_acc": 16.0,
+    "pub_rec": 0.0,
+    "revol_bal": 18381.0,
+    "revol_util": 49.1,
+    "total_acc": 34.0,
+    "initial_list_status": "w",
+    "collections_12_mths_ex_med": 0.0,
+    "application_type": "INDIVIDUAL",
+    "acc_now_delinq": 0.0,
+    "chargeoff_within_12_mths": 0.0,
+    "delinq_amnt": 0.0,
+    "pub_rec_bankruptcies": 0.0,
+    "tax_liens": 0.0,
+    "credit_hist_months": 438.0,
+    "loan_to_income": 0.4193035,
+    "mths_since_last_major_derog": 25.0,
+    "tot_coll_amt": 0.0,
+    "tot_cur_bal": 18381.0,
+    "total_rev_hi_lim": 37400.0,
+    "acc_open_past_24mths": 5.0,
+    "avg_cur_bal": 1313.0,
+    "bc_open_to_buy": 9920.0,
+    "bc_util": 52.5,
+    "mo_sin_old_il_acct": 135.0,
+    "mo_sin_old_rev_tl_op": 438.0,
+    "mo_sin_rcnt_rev_tl_op": 1.0,
+    "mo_sin_rcnt_tl": 1.0,
+    "mort_acc": 2.0,
+    "mths_since_recent_bc": 1.0,
+    "mths_since_recent_bc_dlq": 25.0,
+    "mths_since_recent_inq": 12.0,
+    "mths_since_recent_revol_delinq": 25.0,
+    "num_accts_ever_120_pd": 2.0,
+    "num_actv_bc_tl": 8.0,
+    "num_actv_rev_tl": 11.0,
+    "num_bc_sats": 9.0,
+    "num_bc_tl": 16.0,
+    "num_il_tl": 2.0,
+    "num_op_rev_tl": 16.0,
+    "num_rev_accts": 30.0,
+    "num_rev_tl_bal_gt_0": 11.0,
+    "num_sats": 16.0,
+    "num_tl_120dpd_2m": 0.0,
+    "num_tl_30dpd": 0.0,
+    "num_tl_90g_dpd_24m": 0.0,
+    "num_tl_op_past_12m": 1.0,
+    "pct_tl_nvr_dlq": 94.1,
+    "percent_bc_gt_75": 33.3,
+    "tot_hi_cred_lim": 37400.0,
+    "total_bal_ex_mort": 18381.0,
+    "total_bc_limit": 20900.0,
+    "total_il_high_credit_limit": 0.0,
+    "fico_range_low": 680.0,
+    "fico_range_high": 684.0,
+    "fico_avg": 682.0,
+    "grade": "E",
+    "sub_grade": "E2",
+    "int_rate": 19.52,
+    "installment": 493.74,
+    "installment_to_income": 0.13196935
+   }
+  },
+  {
+   "label": "Higher-risk loan that defaulted \u00b7 C3 \u00b7 $7,000 \u00b7 Debt consolidation",
+   "loan_id": 18505078,
+   "issued": "Jun 2014",
+   "decile": 10,
+   "defaulted": true,
+   "score": 0.7655,
+   "values": {
+    "loan_amnt": 7000.0,
+    "term_months": 36.0,
+    "emp_length_yrs": 8.0,
+    "home_ownership": "RENT",
+    "annual_inc": 46000.0,
+    "verification_status": "Verified",
+    "purpose": "debt_consolidation",
+    "addr_state": "TX",
+    "dti": 27.08,
+    "delinq_2yrs": 0.0,
+    "inq_last_6mths": 0.0,
+    "mths_since_last_delinq": null,
+    "mths_since_last_record": null,
+    "open_acc": 8.0,
+    "pub_rec": 0.0,
+    "revol_bal": 974.0,
+    "revol_util": 32.5,
+    "total_acc": 20.0,
+    "initial_list_status": "w",
+    "collections_12_mths_ex_med": 0.0,
+    "application_type": "INDIVIDUAL",
+    "acc_now_delinq": 0.0,
+    "chargeoff_within_12_mths": 0.0,
+    "delinq_amnt": 0.0,
+    "pub_rec_bankruptcies": 0.0,
+    "tax_liens": 0.0,
+    "credit_hist_months": 119.0,
+    "loan_to_income": 0.1521739,
+    "mths_since_last_major_derog": null,
+    "tot_coll_amt": 0.0,
+    "tot_cur_bal": 26691.0,
+    "total_rev_hi_lim": 3000.0,
+    "acc_open_past_24mths": 11.0,
+    "avg_cur_bal": 3336.0,
+    "bc_open_to_buy": 1000.0,
+    "bc_util": 0.0,
+    "mo_sin_old_il_acct": 118.0,
+    "mo_sin_old_rev_tl_op": 14.0,
+    "mo_sin_rcnt_rev_tl_op": 12.0,
+    "mo_sin_rcnt_tl": 3.0,
+    "mort_acc": 0.0,
+    "mths_since_recent_bc": 14.0,
+    "mths_since_recent_bc_dlq": null,
+    "mths_since_recent_inq": 9.0,
+    "mths_since_recent_revol_delinq": null,
+    "num_accts_ever_120_pd": 0.0,
+    "num_actv_bc_tl": 0.0,
+    "num_actv_rev_tl": 2.0,
+    "num_bc_sats": 1.0,
+    "num_bc_tl": 1.0,
+    "num_il_tl": 16.0,
+    "num_op_rev_tl": 4.0,
+    "num_rev_accts": 4.0,
+    "num_rev_tl_bal_gt_0": 2.0,
+    "num_sats": 8.0,
+    "num_tl_120dpd_2m": 0.0,
+    "num_tl_30dpd": 0.0,
+    "num_tl_90g_dpd_24m": 0.0,
+    "num_tl_op_past_12m": 5.0,
+    "pct_tl_nvr_dlq": 100.0,
+    "percent_bc_gt_75": 0.0,
+    "tot_hi_cred_lim": 39453.0,
+    "total_bal_ex_mort": 26691.0,
+    "total_bc_limit": 1000.0,
+    "total_il_high_credit_limit": 36453.0,
+    "fico_range_low": 710.0,
+    "fico_range_high": 714.0,
+    "fico_avg": 712.0,
+    "grade": "C",
+    "sub_grade": "C3",
+    "int_rate": 13.98,
+    "installment": 239.18,
+    "installment_to_income": 0.062394783
+   }
+  }
+ ],
+ "section_auc": [
+  {
+   "step": "Loan + borrower cards",
+   "inputs": 12,
+   "test_auc": 0.692
+  },
+  {
+   "step": "+ credit file highlights (the visible form)",
+   "inputs": 24,
+   "test_auc": 0.7056
+  },
+  {
+   "step": "+ full credit file (everything)",
+   "inputs": 66,
+   "test_auc": 0.7122
+  }
+ ]
+}

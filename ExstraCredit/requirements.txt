@@ -1,0 +1,10 @@
+# Pinned to the versions the model was trained with, so the joblib pickle loads on PythonAnywhere.
+# On PythonAnywhere (Linux) use xgboost-cpu==3.4.1 instead: same module and version, but without the
+# ~hundreds-of-MB NVIDIA NCCL dependency that can exceed the free-tier disk quota.
+xgboost==3.4.1
+scikit-learn==1.9.1
+pandas==3.1.2
+numpy==2.5.5
+flask==3.1.3
+pyarrow==26.0.1
+joblib

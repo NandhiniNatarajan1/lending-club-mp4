@@ -1,0 +1,953 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loan Risk Monitor</title>
+<meta name="description" content="12-month default risk for a loan on the book, from the team's XGBoost model.">
+<style>
+  /* ---- tokens (light) --------------------------------------------------------------------------------------- */
+  :root {
+    color-scheme: light;
+    --page: #f6f7f9;
+    --surface: #ffffff;
+    --surface-2: #f3f4f6;
+    --border: rgba(11, 11, 11, 0.10);
+    --border-strong: rgba(11, 11, 11, 0.20);
+    --text: #191919;
+    --text-2: #666666;
+    --grid: #e7e7e7;
+    --axis: #c2c2c2;
+    --track: #ececec;
+    --accent: #257de0;          /* highlight mark (series 1) */
+    --accent-track: #cce3fd;    /* lighter step of the same ramp */
+    --deemph: #c9ccd1;          /* the other bars */
+    --button: #1b64be;
+    --button-text: #ffffff;
+    --focus: #257de0;
+    --up: #ec4647;              /* raises risk (diverging warm pole) */
+    --down: #257de0;            /* lowers risk (diverging cool pole) */
+    --good: #0aac23;
+    --neutral: #8a8f98;
+    --warning: #fbb315;
+    --serious: #f18a59;
+    --critical: #dc3c3d;
+    --on-status: #ffffff;
+    --on-warning: #0b0b0b;
+    --shadow: 0 1px 2px rgba(11, 11, 11, 0.04), 0 2px 8px rgba(11, 11, 11, 0.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0b0b0b;
+      --surface: #191919;
+      --surface-2: #222222;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --text: #efefef;
+      --text-2: #9c9c9c;
+      --grid: #303030;
+      --axis: #474747;
+      --track: #2c2c2c;
+      --accent: #338ced;
+      --accent-track: #0e3d7e;
+      --deemph: #4a4d52;
+      --button: #2370cd;
+      --focus: #338ced;
+      --up: #eb6263;
+      --down: #338ced;
+      --neutral: #8a8f98;
+      --shadow: none;
+    }
+  }
+
+  /* ---- base ------------------------------------------------------------------------------------------------ */
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--page); color: var(--text);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  h1, h2, h3, h4, p { margin: 0; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .muted { color: var(--text-2); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ---- header ---------------------------------------------------------------------------------------------- */
+  .topbar { background: var(--surface); border-bottom: 1px solid var(--border); }
+  .topbar-inner {
+    max-width: 1320px; margin: 0 auto; padding: 14px 24px;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: var(--button); display: grid; place-items: center; flex: none; }
+  .brand h1 { font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
+  .brand p { font-size: 13px; color: var(--text-2); }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface-2); font-size: 12.5px; color: var(--text-2); white-space: nowrap;
+  }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--neutral); }
+  .pill.ok .dot { background: var(--good); }
+  .pill.down .dot { background: var(--critical); }
+
+  /* ---- layout ---------------------------------------------------------------------------------------------- */
+  .layout {
+    max-width: 1320px; margin: 0 auto; padding: 20px 24px 40px;
+    display: grid; grid-template-columns: minmax(0, 1fr) 430px; gap: 24px; align-items: start;
+  }
+  .result-col { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; border-radius: 14px; }
+  @media (max-width: 1040px) {
+    .layout { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+    .result-col { position: static; max-height: none; overflow: visible; }
+    .topbar-inner { padding: 12px 16px; }
+  }
+
+  /* ---- toolbar --------------------------------------------------------------------------------------------- */
+  .toolbar {
+    display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 14px;
+    padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  }
+  .toolbar label { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 13px; }
+  .toolbar select { min-width: 0; max-width: 330px; }
+  .coverage { margin-left: auto; min-width: 230px; flex: 0 1 300px; }
+  .coverage-head { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--text-2); margin-bottom: 5px; }
+  .coverage-head strong { color: var(--text); font-weight: 600; }
+  .meter { height: 8px; border-radius: 999px; background: var(--track); overflow: hidden; }
+  .meter > span { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width .25s ease; }
+  .coverage .meter { background: var(--accent-track); }
+  @media (max-width: 640px) {
+    .coverage { margin-left: 0; flex-basis: 100%; min-width: 0; }
+    .toolbar label { flex-direction: column; align-items: stretch; gap: 4px; width: 100%; }
+    .toolbar select { max-width: none; width: 100%; }
+    .brand p { font-size: 12.5px; }
+  }
+
+  /* ---- buttons --------------------------------------------------------------------------------------------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 16px;
+    border-radius: 9px; border: 1px solid transparent; cursor: pointer; font-weight: 600; white-space: nowrap;
+  }
+  .btn-primary { background: var(--button); color: var(--button-text); }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-primary[disabled] { opacity: .6; cursor: progress; }
+  .btn-ghost { background: transparent; border-color: var(--border-strong); color: var(--text); font-weight: 500; }
+  .btn-ghost:hover { background: var(--surface-2); }
+  .btn-small { height: 30px; padding: 0 11px; font-size: 12.5px; }
+
+  /* ---- cards & fields -------------------------------------------------------------------------------------- */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); margin-bottom: 14px; }
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px 0; }
+  .card-head h2 { font-size: 15px; font-weight: 650; }
+  .card-head p { font-size: 12.5px; color: var(--text-2); margin-top: 2px; }
+  .chip {
+    flex: none; font-size: 11.5px; color: var(--text-2); background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 999px; padding: 2px 9px; white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+  .card-body { padding: 12px 16px 16px; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px 16px; }
+  .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .field > label { font-size: 12.5px; font-weight: 550; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .badge {
+    font-size: 10.5px; font-weight: 600; letter-spacing: .02em; color: var(--text); padding: 1px 6px; border-radius: 5px;
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+  .help { font-size: 11.5px; color: var(--text-2); line-height: 1.35; }
+  .control-row { display: flex; align-items: center; gap: 8px; }
+  .control {
+    flex: 1; min-width: 0; display: flex; align-items: center; height: 38px; border: 1px solid var(--border-strong);
+    border-radius: 8px; background: var(--surface); overflow: hidden;
+  }
+  .control:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent); }
+  .control input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; padding: 0 10px; }
+  .control input::placeholder { color: var(--text-2); opacity: .75; }
+  .control input:disabled { opacity: .5; }
+  .affix { color: var(--text-2); font-size: 12.5px; padding: 0 10px; flex: none; }
+  .affix.pre { padding-right: 0; }
+  .affix.post { padding-left: 0; }
+  select {
+    height: 38px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); padding: 0 8px;
+    width: 100%; min-width: 0;
+  }
+  select:focus { border-color: var(--focus); outline: 0; box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 22%, transparent); }
+  select.is-typical { color: var(--text-2); }
+  .never { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-2); cursor: pointer; flex: none; }
+  .field.is-set .control, .field.is-set select { border-color: color-mix(in srgb, var(--accent) 55%, var(--border-strong)); }
+  .field.is-invalid .control { border-color: var(--critical); }
+  .field.is-invalid .help { color: var(--critical); }
+
+  .live {
+    margin-top: 14px; padding: 10px 12px; border-radius: 9px; background: var(--surface-2); font-size: 13px;
+    display: flex; gap: 6px 18px; flex-wrap: wrap; align-items: baseline;
+  }
+  .live strong { font-weight: 650; font-variant-numeric: tabular-nums; }
+
+  details.card > summary { list-style: none; cursor: pointer; }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card > summary .card-head { padding-bottom: 14px; }
+  details.card[open] > summary .card-head { padding-bottom: 0; }
+  .chev { transition: transform .2s ease; flex: none; margin-top: 3px; }
+  details[open] .chev { transform: rotate(90deg); }
+  .group-title { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .05em; color: var(--text-2); margin: 16px 0 10px; }
+  .group-title:first-child { margin-top: 4px; }
+
+  .form-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 4px; }
+  .form-actions .muted { font-size: 12.5px; }
+  .form-error { color: var(--critical); font-size: 13px; font-weight: 550; }
+
+  /* ---- result card ----------------------------------------------------------------------------------------- */
+  .result { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); padding: 18px; transition: opacity .2s ease; }
+  .result.is-loading { opacity: .55; }
+  .empty { text-align: left; padding: 6px 2px; }
+  .empty h2 { font-size: 16px; font-weight: 650; margin-bottom: 6px; }
+  .empty p { color: var(--text-2); margin-bottom: 14px; }
+  .empty ol { margin: 0 0 16px; padding-left: 18px; color: var(--text-2); }
+  .empty li { margin-bottom: 4px; }
+
+  .tier-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .tier {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px; border-radius: 999px; font-weight: 650;
+    background: color-mix(in srgb, var(--status) 15%, transparent); color: var(--text);
+  }
+  .tier svg { flex: none; }
+  .decile-tag { font-size: 12.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .hero { margin-top: 14px; }
+  .hero-value { font-size: 52px; line-height: 1; font-weight: 650; letter-spacing: -0.025em; }
+  .hero-caption { margin-top: 6px; color: var(--text-2); font-size: 13px; }
+  .relative { margin-top: 8px; font-size: 13.5px; }
+  .relative strong { font-weight: 650; }
+  .block { margin-top: 18px; }
+  .block-title { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .05em; color: var(--text-2); margin-bottom: 8px; }
+  .meter-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; gap: 10px; }
+  .meter.status > span { background: var(--status); }
+  .meter-scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-2); margin-top: 4px; }
+
+  .action { border: 1px solid var(--border); border-left: 4px solid var(--status); border-radius: 10px; padding: 12px 14px; background: var(--surface-2); }
+  .action-label { font-size: 16px; font-weight: 650; margin-bottom: 3px; }
+  .action p { color: var(--text-2); font-size: 13px; }
+
+  .outcome { border-radius: 10px; padding: 10px 12px; background: var(--surface-2); font-size: 13px; border: 1px solid var(--border); }
+  .outcome strong { font-weight: 650; }
+
+  .drivers { display: grid; gap: 14px; }
+  .driver-list h4 { font-size: 13px; font-weight: 650; display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .driver { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 6px 0; border-top: 1px solid var(--grid); }
+  .driver:first-of-type { border-top: 0; }
+  .driver-name { font-size: 13px; min-width: 0; }
+  .driver-value { font-size: 13px; color: var(--text-2); text-align: right; font-variant-numeric: tabular-nums; }
+  .driver-bar { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: transparent; }
+  .driver-bar > span { display: block; height: 100%; border-radius: 999px; }
+  .driver .tag { font-size: 10.5px; color: var(--text-2); border: 1px solid var(--border-strong); border-radius: 4px; padding: 0 4px; margin-left: 6px; white-space: nowrap; }
+  .none { font-size: 13px; color: var(--text-2); }
+
+  figure.chart { margin: 0; position: relative; }
+  .chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 4px; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart text { font-size: 11px; fill: var(--text-2); font-variant-numeric: tabular-nums; }
+  .chart text.value { fill: var(--text); font-weight: 650; }
+  .chart .hit { fill: transparent; cursor: default; }
+  .chart .hit:focus { outline: none; }
+  .tooltip {
+    position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border-strong);
+    border-radius: 8px; padding: 7px 10px; font-size: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, .12); white-space: nowrap;
+    transform: translate(-50%, -100%); z-index: 2;
+  }
+  .tooltip strong { display: block; font-size: 14px; font-weight: 650; }
+  .tooltip .key { display: inline-block; width: 10px; height: 2px; border-radius: 1px; vertical-align: middle; margin-right: 6px; }
+  .link-btn { background: none; border: 0; padding: 0; color: var(--text-2); font-size: 12px; text-decoration: underline; cursor: pointer; }
+  table.data { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  table.data th, table.data td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--grid); }
+  table.data th:first-child, table.data td:first-child { text-align: left; }
+  table.data tr.is-current td { font-weight: 650; }
+
+  .team { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 4px 16px; font-size: 13px; }
+  .team dt { color: var(--text-2); }
+  .team dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .fineprint { font-size: 12px; color: var(--text-2); margin-top: 8px; }
+
+  details.more { border-top: 1px solid var(--grid); padding-top: 10px; margin-top: 12px; }
+  details.more summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+  details.more p, details.more pre { margin-top: 8px; }
+  .code {
+    font: 11.5px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; max-height: 240px; overflow: auto; white-space: pre-wrap; word-break: break-all;
+  }
+  .code a { color: inherit; }
+  .result-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  .error-box { border: 1px solid var(--critical); border-radius: 10px; padding: 12px 14px; color: var(--text); }
+  .error-box strong { color: var(--critical); }
+
+  footer { max-width: 1320px; margin: 0 auto; padding: 0 24px 32px; font-size: 12px; color: var(--text-2); }
+
+  /* ---- print: the assessment only --------------------------------------------------------------------------- */
+  @media print {
+    body { background: #fff; }
+    .topbar .pill, .form-col, .result-actions, details.more, .link-btn, footer .no-print { display: none !important; }
+    .layout { display: block; padding: 0; }
+    .result-col { position: static; max-height: none; overflow: visible; }
+    .result { box-shadow: none; border: 0; padding: 0; }
+    .block, figure.chart, .action, .outcome, .driver-list { break-inside: avoid; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 15.5h14" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><path d="M5 12.5V9M10 12.5V5M15 12.5V7.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+      </div>
+      <div>
+        <h1>Loan Risk Monitor</h1>
+        <p>12-month default risk for a loan on the book: how it ranks against the 2014 book, and whether to hold, watch or sell.</p>
+      </div>
+    </div>
+    <span class="pill" id="apiStatus" role="status"><span class="dot"></span><span>Connecting to the model…</span></span>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="form-col" aria-label="Loan details">
+    <div class="toolbar">
+      <label for="sampleSelect">Load a sample loan
+        <select id="sampleSelect"><option value="">Choose a real 2014 loan…</option></select>
+      </label>
+      <button type="button" class="btn btn-ghost btn-small" id="clearBtn">Clear form</button>
+      <div class="coverage" title="Share of the model's decision weight (mean |SHAP| on 2014 loans) that comes from the fields you filled in. Blank fields use a typical borrower.">
+        <div class="coverage-head"><span>Model signal you've provided</span><strong id="coverageValue">0%</strong></div>
+        <div class="meter" aria-hidden="true"><span id="coverageBar" style="width:0%"></span></div>
+      </div>
+    </div>
+    <form id="loanForm" novalidate>
+      <div id="cards"><div class="card"><div class="card-body muted">Loading the form…</div></div></div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" id="assessBtn">Assess risk</button>
+        <span class="muted">Blank fields are treated as a typical 2012–13 borrower, so you can start with a few.</span>
+        <span class="form-error" id="formError" role="alert"></span>
+      </div>
+    </form>
+  </section>
+
+  <aside class="result-col" aria-label="Risk assessment">
+    <div class="result" id="result" aria-live="polite"></div>
+  </aside>
+</main>
+
+<footer>
+  <p id="footerText">Model: the team's XGBoost (all 73 inputs, data-v3).</p>
+  <p class="no-print">Coursework demo for Mini-project 4 using LendingClub's public loan data. Not credit advice.
+    API: <a href="api" id="apiLink">/api</a></p>
+</footer>
+
+<script>
+"use strict";
+// Same origin when served by Flask; the live API when this file is opened from disk.
+const API = location.protocol === "file:" ? "https://JadanB.pythonanywhere.com" : "";
+const STATUS_LABEL = { good: "Low", neutral: "Moderate", warning: "Elevated", serious: "High", critical: "Very high" };
+
+let CFG = null;              // /config
+let FIELDS = {};             // key -> field spec
+let COL_TO_FIELDS = {};      // model column -> field keys it depends on
+let loadedExample = null;    // sample loan currently in the form (null once edited)
+
+const $ = (id) => document.getElementById(id);
+
+function el(tag, attrs = {}, kids = []) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k === "style") n.setAttribute("style", v);
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of [].concat(kids)) {
+    if (c === null || c === undefined || c === false) continue;
+    n.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return n;
+}
+function svgEl(tag, attrs = {}) {
+  const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  return n;
+}
+
+// ---- formatting ---------------------------------------------------------------------------------------------------
+const fmtMoney = (v) => "$" + Math.round(v).toLocaleString("en-US");
+const fmtPct = (v, d = 1) => (v * 100).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) + "%";
+const numText = (v) => (Number.isInteger(v) ? String(v) : String(Number(v.toPrecision(10))));
+
+// ---- icons ----------------------------------------------------------------------------------------------------------
+function statusIcon(status, size = 18) {
+  const s = svgEl("svg", { width: size, height: size, viewBox: "0 0 16 16", "aria-hidden": "true" });
+  const fill = `var(--${status})`;
+  const ink = status === "warning" ? "var(--on-warning)" : "var(--on-status)";
+  const mark = (d) => s.append(svgEl("path", { d, fill: "none", stroke: ink, "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" }));
+  const dot = (y) => s.append(svgEl("circle", { cx: 8, cy: y, r: 1.05, fill: ink }));
+  if (status === "warning") {
+    s.append(svgEl("path", { d: "M8 1.6 15.2 14.2H.8Z", fill, "stroke-linejoin": "round" }));
+    mark("M8 6.2v3.6"); dot(11.9);
+  } else if (status === "critical") {
+    s.append(svgEl("path", { d: "M5.2 1h5.6L15 5.2v5.6L10.8 15H5.2L1 10.8V5.2Z", fill }));
+    mark("M8 4.6v4.3"); dot(11.3);
+  } else {
+    s.append(svgEl("circle", { cx: 8, cy: 8, r: 7.2, fill }));
+    if (status === "good") mark("M4.9 8.3 7 10.4l4.2-4.6");
+    else if (status === "neutral") mark("M5 8h6");
+    else { mark("M8 4.6v4.3"); dot(11.3); }
+  }
+  return s;
+}
+function arrowIcon(dir) {
+  const s = svgEl("svg", { width: 14, height: 14, viewBox: "0 0 14 14", "aria-hidden": "true" });
+  const d = dir === "up" ? "M7 12V2.5M3 6.5l4-4 4 4" : "M7 2v9.5M3 7.5l4 4 4-4";
+  s.append(svgEl("path", { d, fill: "none", stroke: `var(--${dir})`, "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" }));
+  return s;
+}
+
+// ---- form -----------------------------------------------------------------------------------------------------------
+// Placeholder / first option showing the typical value. Number inputs show the bare number: the unit is beside it.
+function typicalText(f) {
+  if (f.key === "int_rate") return "Typical for sub-grade";
+  if (f.kind === "select") return `Typical: ${f.typical_label}`;
+  if (f.typical === null) return "Typical: never";
+  return `Typical: ${Number(f.typical).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+}
+
+// Tick or untick a field's "Never" box (the number input is cleared and disabled while ticked).
+function setNever(f, on) {
+  const input = $("f-" + f.key);
+  $("n-" + f.key).checked = on;
+  input.disabled = on;
+  if (on) input.value = "";
+  input.placeholder = on ? "Never" : typicalText(f);
+}
+
+function renderField(f) {
+  const id = "f-" + f.key;
+  const label = el("label", { for: id }, [f.label]);
+  if (f.high_impact) label.append(el("span", { class: "badge", title: "One of the six fields the model relies on most" }, ["High impact"]));
+  const wrap = el("div", { class: "field", "data-key": f.key }, [label]);
+  if (f.kind === "select") {
+    const sel = el("select", { id, name: f.key, class: "is-typical" }, [el("option", { value: "" }, [typicalText(f)])]);
+    for (const [v, t] of f.options) sel.append(el("option", { value: v }, [t]));
+    wrap.append(sel);
+  } else {
+    const input = el("input", {
+      id, name: f.key, type: "number", inputmode: "decimal", step: f.step ?? "any",
+      min: f.min ?? null, max: f.max ?? null, placeholder: typicalText(f), autocomplete: "off",
+    });
+    const control = el("div", { class: "control" });
+    if (f.kind === "money") control.append(el("span", { class: "affix pre", "aria-hidden": "true" }, ["$"]));
+    control.append(input);
+    const suffix = { percent: "%", months: "months", years: "years" }[f.kind];
+    if (suffix) control.append(el("span", { class: "affix post", "aria-hidden": "true" }, [suffix]));
+    const row = el("div", { class: "control-row" }, [control]);
+    if (f.never) {
+      const cb = el("input", { type: "checkbox", id: "n-" + f.key });
+      cb.addEventListener("change", () => setNever(f, cb.checked));
+      row.append(el("label", { class: "never", for: "n-" + f.key, title: "No such event on the credit file" }, [cb, "Never"]));
+    }
+    wrap.append(row);
+  }
+  if (f.help) wrap.append(el("p", { class: "help" }, [f.help]));
+  return wrap;
+}
+
+function cardHead(card, chevron) {
+  const left = el("div", {}, [el("h2", {}, [card.title]), el("p", {}, [card.subtitle])]);
+  const right = el("div", { style: "display:flex;gap:8px;align-items:flex-start" }, [
+    el("span", { class: "chip", title: "Share of the model's decision weight carried by this card's fields" },
+      [`${Math.round(card.share * 100)}% of model signal`]),
+  ]);
+  if (chevron) {
+    const c = svgEl("svg", { width: 16, height: 16, viewBox: "0 0 16 16", class: "chev", "aria-hidden": "true" });
+    c.append(svgEl("path", { d: "M6 3.5 10.5 8 6 12.5", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round" }));
+    right.append(c);
+  }
+  return el("div", { class: "card-head" }, [left, right]);
+}
+
+function renderForm() {
+  const host = $("cards");
+  host.replaceChildren();
+  for (const card of CFG.cards) {
+    const fields = CFG.fields.filter((f) => f.card === card.id);
+    const body = el("div", { class: "card-body" });
+    if (card.collapsed) {
+      for (const g of CFG.full_groups) {
+        const inGroup = fields.filter((f) => f.group === g);
+        if (!inGroup.length) continue;
+        body.append(el("h3", { class: "group-title" }, [g]), el("div", { class: "fields" }, inGroup.map(renderField)));
+      }
+      host.append(el("details", { class: "card", id: "card-" + card.id }, [
+        el("summary", {}, [cardHead({ ...card, subtitle: `${card.n_fields} more fields. ${card.subtitle}.` }, true)]), body]));
+    } else {
+      body.append(el("div", { class: "fields" }, fields.map(renderField)));
+      if (card.id === "loan") body.append(el("div", { class: "live", id: "liveStrip" }));
+      host.append(el("section", { class: "card", id: "card-" + card.id }, [cardHead(card, false), body]));
+    }
+  }
+  $("loanForm").addEventListener("input", onFormChange);
+  $("loanForm").addEventListener("change", onFormChange);
+  $("f-sub_grade").addEventListener("change", updateRatePlaceholder);
+  updateRatePlaceholder();
+}
+
+function updateRatePlaceholder() {
+  const sg = $("f-sub_grade").value || FIELDS.sub_grade.typical;
+  const rate = CFG.rate_by_subgrade[sg];
+  $("f-int_rate").placeholder = rate !== undefined ? `Typical for ${sg}: ${rate}` : "Typical for sub-grade";
+}
+
+// The state of one field: entered by the user, left blank (typical), never, not provided, or invalid.
+function fieldState(f) {
+  if (f.never && $("n-" + f.key).checked) return { state: "never" };
+  const ctl = $("f-" + f.key);
+  const raw = ctl.value.trim();
+  if (f.kind === "select") {
+    if (raw === "") return f.typical === null ? { state: "typical-never" } : { state: "typical", value: f.typical };
+    if (raw === CFG.not_provided) return { state: "na" };
+    return { state: "entered", value: raw };
+  }
+  if (ctl.validity && ctl.validity.badInput) return { state: "invalid" };
+  if (raw === "") return f.typical === null ? { state: "typical-never" } : { state: "typical", value: f.typical };
+  const v = Number(raw);
+  if (!Number.isFinite(v) || (f.min !== null && v < f.min) || (f.max !== null && v > f.max)) return { state: "invalid" };
+  return { state: "entered", value: v };
+}
+
+// Form -> the API query: all 73 model columns (blank fields as typical values, derived columns computed).
+function buildRequest() {
+  const params = new URLSearchParams();
+  const eff = {};
+  const assumed = [];
+  const invalid = [];
+  const states = {};
+  for (const f of CFG.fields) states[f.key] = fieldState(f);
+  const sg = states.sub_grade.state === "entered" ? states.sub_grade.value : FIELDS.sub_grade.typical;
+  const put = (col, v) => {
+    params.set(col, typeof v === "number" ? numText(v) : v);
+    eff[col] = typeof v === "string" && v !== "" && !Number.isNaN(Number(v)) ? Number(v) : v;
+  };
+  for (const f of CFG.fields) {
+    const s = states[f.key];
+    let v;
+    if (s.state === "invalid") { invalid.push(f); continue; }
+    if (s.state === "entered") v = s.value;
+    else if (s.state === "typical") { v = f.key === "int_rate" ? CFG.rate_by_subgrade[sg] : f.typical; assumed.push(f); }
+    else { if (s.state === "typical-never") assumed.push(f); continue; }   // never / not provided: sent blank
+    if (f.key === "fico") {
+      const low = 5 * Math.floor(v / 5);                                     // LendingClub's 5-point FICO bands
+      put("fico_range_low", low); put("fico_range_high", low + 4); put("fico_avg", low + 2);
+    } else if (f.key === "credit_hist_years") put("credit_hist_months", Math.round(v * 12));
+    else if (f.key === "sub_grade") { put("sub_grade", v); put("grade", v[0]); }
+    else put(f.columns[0], v);
+  }
+  const P = eff.loan_amnt, R = eff.int_rate, N = eff.term_months, I = eff.annual_inc;
+  let installment = null;
+  if ([P, R, N].every(Number.isFinite) && N > 0) {
+    const r = R / 1200;
+    installment = Math.round((r === 0 ? P / N : (P * r) / (1 - Math.pow(1 + r, -N))) * 100) / 100;
+    put("installment", installment);
+    if (Number.isFinite(I) && I > 0) {
+      put("installment_to_income", (installment * 12) / I);
+      put("loan_to_income", P / I);
+    }
+  }
+  for (const [k, v] of Object.entries(CFG.constants)) put(k, v);
+  return { params, eff, assumed, invalid, states, installment };
+}
+
+function onFormChange(e) {
+  if (loadedExample && e && e.isTrusted) {     // the user edited a sample loan: it is no longer that real loan
+    loadedExample = null;
+    $("sampleSelect").value = "";
+  }
+  const req = buildRequest();
+  // field styling: entered vs typical vs invalid
+  for (const f of CFG.fields) {
+    const node = document.querySelector(`.field[data-key="${f.key}"]`);
+    const st = req.states[f.key].state;
+    node.classList.toggle("is-set", st === "entered" || st === "never" || st === "na");
+    node.classList.toggle("is-invalid", st === "invalid");
+    if (f.kind === "select") $("f-" + f.key).classList.toggle("is-typical", st.startsWith("typical"));
+  }
+  // coverage of model signal
+  let covered = 0;
+  for (const f of CFG.fields) if (["entered", "never", "na"].includes(req.states[f.key].state)) covered += f.share;
+  $("coverageValue").textContent = Math.round(covered * 100) + "%";
+  $("coverageBar").style.width = Math.min(100, covered * 100).toFixed(1) + "%";
+  // live payment strip
+  const strip = $("liveStrip");
+  strip.replaceChildren();
+  if (req.installment !== null && Number.isFinite(req.eff.annual_inc) && req.eff.annual_inc > 0) {
+    const assumedKeys = new Set(req.assumed.map((f) => f.key));
+    const usesTypical = ["loan_amnt", "int_rate", "term_months", "annual_inc"].some((k) => assumedKeys.has(k));
+    strip.append(
+      el("span", {}, ["Monthly payment ", el("strong", {}, [fmtMoney(req.installment)])]),
+      el("span", {}, [el("strong", {}, [fmtPct((req.installment * 12) / req.eff.annual_inc)]), " of income"]),
+      el("span", {}, ["Loan is ", el("strong", {}, [fmtPct(req.eff.loan_amnt / req.eff.annual_inc, 0)]), " of annual income"]),
+    );
+    if (usesTypical) strip.append(el("span", { class: "muted" }, ["(uses typical values for blank fields)"]));
+  }
+  $("formError").textContent = "";
+}
+
+function clearForm(keepSample = false) {
+  $("loanForm").reset();
+  for (const f of CFG.fields) if (f.never) setNever(f, false);
+  loadedExample = null;
+  if (!keepSample) $("sampleSelect").value = "";
+  updateRatePlaceholder();
+  onFormChange();
+}
+
+// Fill the form from a sample loan's raw model columns.
+function loadExample(ex) {
+  clearForm(true);
+  const v = ex.values;
+  for (const f of CFG.fields) {
+    const ctl = $("f-" + f.key);
+    let value = f.key === "fico" ? v.fico_avg : f.key === "credit_hist_years"
+      ? (v.credit_hist_months === null ? null : Math.round((v.credit_hist_months / 12) * 100) / 100) : v[f.columns[0]];
+    if (value === null || value === undefined) {
+      if (f.never) setNever(f, true);
+      else if (f.kind === "select" && f.options.some(([o]) => o === CFG.not_provided)) ctl.value = CFG.not_provided;
+      continue;
+    }
+    ctl.value = f.kind === "select" && typeof value === "number" ? String(Math.round(value)) : String(value);
+  }
+  updateRatePlaceholder();
+  loadedExample = ex;
+  onFormChange();
+}
+
+// ---- assessment -----------------------------------------------------------------------------------------------------
+async function runAssessment() {
+  const req = buildRequest();
+  if (req.invalid.length) {
+    $("formError").textContent = "Check: " + req.invalid.map((f) => f.label).join(", ");
+    document.querySelector(".field.is-invalid input, .field.is-invalid select")?.focus();
+    return;
+  }
+  const path = "/assess?" + req.params.toString();
+  const url = API + path;
+  const shown = (API || location.origin) + path;
+  const box = $("result");
+  box.classList.add("is-loading");
+  $("assessBtn").disabled = true;
+  try {
+    const r = await fetch(url);
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.details ? Object.values(data.details).join("; ") : data.error || r.statusText);
+    renderResult(data, req, shown);
+    if (window.matchMedia("(max-width: 1040px)").matches) $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (err) {
+    renderError(err);
+  } finally {
+    box.classList.remove("is-loading");
+    $("assessBtn").disabled = false;
+  }
+}
+
+function renderError(err) {
+  $("result").replaceChildren(el("div", { class: "error-box" }, [
+    el("strong", {}, ["Could not assess this loan. "]),
+    el("span", {}, [String(err.message || err)]),
+    el("p", { class: "fineprint" }, ["If the API was idle, the first call can take a few seconds. Try again."]),
+  ]));
+}
+
+function renderEmpty() {
+  const first = CFG && CFG.examples.length ? CFG.examples[0] : null;
+  $("result").replaceChildren(el("div", { class: "empty" }, [
+    el("h2", {}, ["No loan assessed yet"]),
+    el("p", {}, ["Enter what you know about the loan, then press Assess risk. You get:"]),
+    el("ol", {}, [
+      el("li", {}, ["its risk tier and how it ranks against the 2014 book,"]),
+      el("li", {}, ["how often loans like it actually defaulted within 12 months,"]),
+      el("li", {}, ["a portfolio action (hold, monitor, watch, sell) and the factors behind it."]),
+    ]),
+    first ? el("button", { class: "btn btn-ghost", type: "button", onclick: () => { loadExample(first); $("sampleSelect").value = "0"; runAssessment(); } },
+      ["Try a sample loan"]) : null,
+  ]));
+}
+
+function renderResult(d, req, url) {
+  const book = CFG.book;
+  const root = $("result");
+  root.replaceChildren();
+  root.style.setProperty("--status", `var(--${d.status})`);
+
+  // tier + decile
+  root.append(el("div", { class: "tier-row" }, [
+    el("span", { class: "tier" }, [statusIcon(d.status), `${d.tier} risk`]),
+    el("span", { class: "decile-tag" }, [`Risk decile ${d.decile} of 10`]),
+  ]));
+
+  // hero: observed default rate of the loan's decile
+  root.append(el("div", { class: "hero" }, [
+    el("div", { class: "hero-value" }, [fmtPct(d.observed_default_rate)]),
+    el("p", { class: "hero-caption" }, [`of the 2014 book's loans in this risk decile defaulted within 12 months`]),
+    el("p", { class: "relative" }, [el("strong", {}, [`${d.relative_risk.toFixed(1)}×`]), ` the book average of ${fmtPct(d.book_default_rate)}`]),
+  ]));
+
+  // percentile
+  const pct = d.percentile;
+  root.append(el("div", { class: "block" }, [
+    el("div", { class: "meter-head" }, [el("span", {}, ["Position in the 2014 book"]),
+      el("strong", {}, [`Riskier than ${Math.round(pct)}% of loans`])]),
+    el("div", { class: "meter status", role: "img", "aria-label": `Riskier than ${Math.round(pct)} percent of loans` },
+      [el("span", { style: `width:${Math.max(2, pct)}%` })]),
+    el("div", { class: "meter-scale" }, [el("span", {}, ["Safest"]), el("span", {}, ["Riskiest"])]),
+  ]));
+
+  // action
+  root.append(el("div", { class: "block" }, [
+    el("div", { class: "block-title" }, ["Recommended action"]),
+    el("div", { class: "action" }, [el("div", { class: "action-label" }, [d.action]), el("p", {}, [d.action_detail])]),
+  ]));
+
+  // what really happened (sample loans only)
+  if (loadedExample) {
+    const ex = loadedExample;
+    root.append(el("div", { class: "block outcome" }, [
+      `Real loan ${ex.loan_id}, issued ${ex.issued}. What actually happened: `,
+      el("strong", {}, [ex.defaulted ? "it defaulted within 12 months." : "it did not default within 12 months."]),
+    ]));
+  }
+
+  // key drivers
+  root.append(renderDrivers(d, req));
+
+  // decile chart
+  root.append(el("div", { class: "block" }, [renderDecileChart(d.decile, book)]));
+
+  // team model output (identical to /predict)
+  const flag = book.flag;
+  root.append(el("div", { class: "block" }, [
+    el("div", { class: "block-title" }, ["Team model output"]),
+    el("dl", { class: "team" }, [
+      el("dt", {}, ["Model score"]), el("dd", {}, [d.risk_score.toFixed(4)]),
+      el("dt", {}, [`Team flag (score ≥ ${d.cutoff})`]), el("dd", {}, [d.predicted_default ? "Flagged" : "Not flagged"]),
+    ]),
+    el("p", { class: "fineprint" }, [
+      `The score ranks loans; it is not a probability (the model was trained with defaults weighted ~22×). `
+      + `The team's 0.5 flag marks ${fmtPct(flag.share_flagged, 0)} of the book: flagged loans defaulted at `
+      + `${fmtPct(flag.default_rate_flagged)}, the rest at ${fmtPct(flag.default_rate_not_flagged)}.`]),
+  ]));
+
+  // assumptions + API request
+  const typical = req.assumed.map((f) => f.label);
+  root.append(el("details", { class: "more" }, [
+    el("summary", {}, [`${typical.length} of ${CFG.fields.length} fields set to typical values`]),
+    el("p", { class: "fineprint" }, [typical.length ? typical.join(" · ") : "None: every field was entered."]),
+    el("p", { class: "fineprint" }, ["A typical value is the 2012–13 training loans' median (or most common answer). "
+      + "For 'months since' fields where most borrowers had no event, typical means never."]),
+  ]));
+  root.append(el("details", { class: "more" }, [
+    el("summary", {}, ["View the API request"]),
+    el("p", { class: "fineprint" }, ["The page sends all 73 model inputs to the API as a browser URL:"]),
+    el("div", { class: "code" }, [el("a", { href: url, target: "_blank", rel: "noopener" }, [url])]),
+    el("p", { class: "fineprint" }, ["Response:"]),
+    el("pre", { class: "code" }, [JSON.stringify(d, null, 2)]),
+  ]));
+  const link = shareLink(req);
+  const copy = el("button", { class: "btn btn-ghost btn-small", type: "button", title: link }, ["Copy link to this assessment"]);
+  copy.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(link); copy.textContent = "Link copied"; }
+    catch { window.prompt("Copy this link:", link); }
+  });
+  root.append(el("div", { class: "result-actions" }, [
+    el("button", { class: "btn btn-ghost btn-small", type: "button", onclick: () => window.print() }, ["Print / save as PDF"]),
+    copy,
+  ]));
+}
+
+function renderDrivers(d, req) {
+  const assumedKeys = new Set(req.assumed.map((f) => f.key));
+  const isAssumed = (item) => item.columns.some((c) => (COL_TO_FIELDS[c] || []).some((k) => assumedKeys.has(k)));
+  const all = [...d.drivers_raising_risk, ...d.drivers_lowering_risk];
+  const max = Math.max(1e-9, ...all.map((i) => Math.abs(i.impact)));
+  const list = (title, dir, items) => {
+    const box = el("div", { class: "driver-list" }, [el("h4", {}, [arrowIcon(dir), title])]);
+    if (!items.length) box.append(el("p", { class: "none" }, ["None of note."]));
+    for (const it of items.slice(0, 3)) {
+      const name = el("span", { class: "driver-name" }, [it.label]);
+      if (isAssumed(it)) name.append(el("span", { class: "tag", title: "This field was left blank, so a typical value was used" }, ["typical value"]));
+      box.append(el("div", { class: "driver" }, [
+        name, el("span", { class: "driver-value" }, [it.value]),
+        el("div", { class: "driver-bar", "aria-hidden": "true" },
+          [el("span", { style: `width:${((Math.abs(it.impact) / max) * 100).toFixed(1)}%;background:var(--${dir})` })]),
+      ]));
+    }
+    return box;
+  };
+  return el("div", { class: "block" }, [
+    el("div", { class: "block-title" }, ["Key drivers"]),
+    el("div", { class: "drivers" }, [
+      list("Raising this loan's risk", "up", d.drivers_raising_risk),
+      list("Lowering this loan's risk", "down", d.drivers_lowering_risk),
+    ]),
+    el("p", { class: "fineprint" }, ["Compared with an average loan. Bar length is each factor's pull on the model score (TreeSHAP)."]),
+  ]);
+}
+
+// Emphasis bar chart: observed 12-month default rate per decile of the 2014 book; this loan's decile highlighted.
+function renderDecileChart(current, book) {
+  const rates = book.decile_default_rate;
+  const W = 380, H = 190, m = { t: 22, r: 6, b: 36, l: 34 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const top = Math.ceil((Math.max(...rates) * 100) / 5) * 5 / 100;     // 0.15
+  const y = (v) => m.t + ih - (v / top) * ih;
+  const slot = iw / 10, bw = Math.min(24, slot - 10);
+  const s = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "12-month default rate by risk decile, 2014 book" });
+
+  for (let t = 0; t <= top + 1e-9; t += 0.05) {             // hairline grid + ticks
+    const yy = y(t);
+    s.append(svgEl("line", { x1: m.l, x2: W - m.r, y1: yy, y2: yy, stroke: t === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }));
+    const lab = svgEl("text", { x: m.l - 6, y: yy + 3.5, "text-anchor": "end" });
+    lab.textContent = Math.round(t * 100) + "%";
+    s.append(lab);
+  }
+  const tip = el("div", { class: "tooltip", hidden: true });
+  rates.forEach((r, i) => {
+    const d = i + 1, x = m.l + slot * i + (slot - bw) / 2, yy = y(r), y0 = y(0), rad = Math.min(4, (y0 - yy) / 2);
+    s.append(svgEl("path", {
+      d: `M${x},${y0}V${yy + rad}Q${x},${yy} ${x + rad},${yy}H${x + bw - rad}Q${x + bw},${yy} ${x + bw},${yy + rad}V${y0}Z`,
+      fill: d === current ? "var(--accent)" : "var(--deemph)",
+    }));
+    const xl = svgEl("text", { x: x + bw / 2, y: H - m.b + 15, "text-anchor": "middle" });
+    xl.textContent = d;
+    if (d === current) xl.setAttribute("class", "value");
+    s.append(xl);
+    if (d === current) {
+      const vl = svgEl("text", { x: x + bw / 2, y: yy - 6, "text-anchor": "middle", class: "value" });
+      vl.textContent = fmtPct(r);
+      s.append(vl);
+    }
+    const hit = svgEl("rect", { x: m.l + slot * i, y: m.t, width: slot, height: ih, class: "hit", tabindex: 0,
+      "aria-label": `Decile ${d}: ${fmtPct(r)} defaulted, ${book.decile_loans[i].toLocaleString("en-US")} loans` });
+    const show = () => {
+      tip.replaceChildren(el("strong", {}, [fmtPct(r)]),
+        el("span", {}, [el("span", { class: "key", style: `background:${d === current ? "var(--accent)" : "var(--deemph)"}` }),
+          `Decile ${d}${d === current ? " (this loan)" : ""} · ${book.decile_loans[i].toLocaleString("en-US")} loans`]));
+      const fig = s.parentNode.getBoundingClientRect(), box = s.getBoundingClientRect();
+      tip.style.left = box.left - fig.left + (x + bw / 2) * (box.width / W) + "px";
+      tip.style.top = box.top - fig.top + (yy - 8) * (box.height / H) + "px";
+      tip.hidden = false;
+    };
+    const hide = () => { tip.hidden = true; };
+    hit.addEventListener("pointerenter", show); hit.addEventListener("pointerleave", hide);
+    hit.addEventListener("focus", show); hit.addEventListener("blur", hide);
+    s.append(hit);
+  });
+  const avg = y(book.default_rate);                           // book average reference line
+  s.append(svgEl("line", { x1: m.l, x2: W - m.r, y1: avg, y2: avg, stroke: "var(--text-2)", "stroke-width": 1 }));
+  const al = svgEl("text", { x: m.l + 4, y: avg - 5 });
+  al.textContent = `Book average ${fmtPct(book.default_rate)}`;
+  s.append(al);
+  const xt = svgEl("text", { x: m.l + iw / 2, y: H - 4, "text-anchor": "middle" });
+  xt.textContent = "Risk decile (1 = safest, 10 = riskiest)";
+  s.append(xt);
+
+  const table = el("table", { class: "data", hidden: true }, [
+    el("thead", {}, [el("tr", {}, [el("th", {}, ["Decile"]), el("th", {}, ["Loans"]), el("th", {}, ["Defaulted in 12 months"])])]),
+    el("tbody", {}, rates.map((r, i) => el("tr", { class: i + 1 === current ? "is-current" : null }, [
+      el("td", {}, [`${i + 1}${i + 1 === current ? " (this loan)" : ""}`]),
+      el("td", {}, [book.decile_loans[i].toLocaleString("en-US")]), el("td", {}, [fmtPct(r)])]))),
+  ]);
+  const toggle = el("button", { class: "link-btn", type: "button" }, ["Table view"]);
+  toggle.addEventListener("click", () => { table.hidden = !table.hidden; toggle.textContent = table.hidden ? "Table view" : "Hide table"; });
+  return el("figure", { class: "chart" }, [
+    el("div", { class: "chart-head" }, [el("div", { class: "block-title", style: "margin:0" }, ["Default rate by risk decile, 2014 book"]), toggle]),
+    s, tip, table,
+  ]);
+}
+
+// ---- startup --------------------------------------------------------------------------------------------------------
+async function checkHealth() {
+  const pill = $("apiStatus");
+  try {
+    const r = await fetch(API + "/health");
+    const h = await r.json();
+    pill.className = "pill ok";
+    pill.lastChild.textContent = `Model online · test AUC ${h.test_auc}`;
+  } catch {
+    pill.className = "pill down";
+    pill.lastChild.textContent = "Model offline";
+  }
+}
+
+async function init() {
+  checkHealth();
+  try {
+    const r = await fetch(API + "/config");
+    CFG = await r.json();
+  } catch (err) {
+    $("cards").replaceChildren(el("div", { class: "card" }, [el("div", { class: "card-body" }, [
+      el("strong", {}, ["Could not load the form from the API. "]), "Reload the page to try again."])]));
+    renderError(err);
+    return;
+  }
+  FIELDS = Object.fromEntries(CFG.fields.map((f) => [f.key, f]));
+  for (const f of CFG.fields) for (const c of f.columns) (COL_TO_FIELDS[c] ||= []).push(f.key);
+  for (const [c, keys] of Object.entries(CFG.derived)) COL_TO_FIELDS[c] = keys;
+  renderForm();
+  const sel = $("sampleSelect");
+  CFG.examples.forEach((ex, i) => sel.append(el("option", { value: String(i) }, [ex.label])));
+  sel.addEventListener("change", () => {
+    if (sel.value === "") return;
+    loadExample(CFG.examples[Number(sel.value)]);
+    runAssessment();
+  });
+  $("clearBtn").addEventListener("click", () => { clearForm(); renderEmpty(); });
+  $("loanForm").addEventListener("submit", (e) => { e.preventDefault(); runAssessment(); });
+  $("footerText").textContent = `Model: the team's XGBoost (all 73 inputs, data-v3), trained on loans issued ${CFG.model.train_period}; `
+    + `book statistics from ${CFG.book.loans.toLocaleString("en-US")} loans issued ${CFG.model.book_period}. Test AUC ${CFG.model.test_auc}.`;
+  if (API) $("apiLink").href = API + "/api";
+  onFormChange();
+  renderEmpty();
+  // Links that open an assessment: /?sample=2 (a sample loan), or form fields such as /?fico=700&sub_grade=C3
+  // (a field set to "never" ticks its Never box). This is also what "Copy link" produces.
+  const query = new URLSearchParams(location.search);
+  const sample = query.get("sample");
+  if (sample !== null && CFG.examples[Number(sample)]) {
+    sel.value = String(Number(sample));
+    loadExample(CFG.examples[Number(sample)]);
+    runAssessment();
+  } else if (CFG.fields.some((f) => query.has(f.key))) {
+    for (const f of CFG.fields) {
+      if (!query.has(f.key)) continue;
+      const v = query.get(f.key);
+      if (f.never && v === "never") setNever(f, true);
+      else $("f-" + f.key).value = v;
+    }
+    updateRatePlaceholder();
+    onFormChange();
+    runAssessment();
+  }
+}
+
+// A link that reopens this assessment: only the fields the user filled in.
+function shareLink(req) {
+  const q = new URLSearchParams();
+  if (loadedExample) q.set("sample", String(CFG.examples.indexOf(loadedExample)));
+  else for (const f of CFG.fields) {
+    const s = req.states[f.key];
+    if (s.state === "entered") q.set(f.key, String(s.value));
+    else if (s.state === "never") q.set(f.key, "never");
+    else if (s.state === "na") q.set(f.key, CFG.not_provided);
+  }
+  const base = API ? API + "/" : location.origin + location.pathname;
+  return base + "?" + q.toString();
+}
+init();
+</script>
+</body>
+</html>
